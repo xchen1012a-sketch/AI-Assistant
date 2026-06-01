@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AH logo">
+  <defs>
+    <radialGradient id="shell" cx="28%" cy="20%" r="82%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="45%" stop-color="#f1f3f7" />
+      <stop offset="100%" stop-color="#bcc2cc" />
+    </radialGradient>
+    <linearGradient id="shellStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#9ca3af" stop-opacity="0.45" />
+    </linearGradient>
+    <linearGradient id="hFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3f434b" />
+      <stop offset="100%" stop-color="#111317" />
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="56" fill="url(#shell)" />
+  <circle cx="60" cy="60" r="55" fill="none" stroke="url(#shellStroke)" stroke-width="2" />
+  <ellipse cx="52" cy="33" rx="33" ry="16" fill="#ffffff" opacity="0.5" />
+  <ellipse cx="60" cy="96" rx="26" ry="8" fill="#80858f" opacity="0.18" />
+  <g fill="url(#hFill)">
+    <rect x="36" y="30" width="14" height="60" rx="7" transform="skewX(-12)" />
+    <rect x="70" y="30" width="14" height="60" rx="7" transform="skewX(-12)" />
+    <rect x="50" y="57" width="29" height="14" rx="7" transform="skewX(-12)" />
+  </g>
+</svg>

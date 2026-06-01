@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>项目探索 | 阿桦.</title>
+  <link rel="icon" type="image/svg+xml" href="/static/images/favicon-circle.svg" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    :root {
+      --apple-bg: #fbfbfd;
+      --apple-surface: rgba(255, 255, 255, 0.78);
+      --apple-text: #1d1d1f;
+      --apple-subtle: #6e6e73;
+      --apple-gray: #86868b;
+      --apple-blue: #0071e3;
+      --apple-border: rgba(0, 0, 0, 0.08);
+      --apple-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--apple-bg);
+      color: var(--apple-text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body.lightbox-open {
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .apple-glass {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+    }
+
+    .apple-glass-card {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border: 1px solid var(--apple-border);
+      border-radius: 24px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+    }
+
+    .fade-in {
+      animation: fadeIn 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      opacity: 0;
+    }
+
+    .slide-up {
+      animation: slideUp 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    @keyframes fadeIn {
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes slideUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .tag-pill {
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--apple-text);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+      transition: all 0.3s ease;
+    }
+
+    .tag-pill:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .metric-card {
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 24px;
+      padding: 24px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+    }
+
+    .hero-title {
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .project-hero-banner {
+      position: relative;
+      overflow: hidden;
+      border-radius: 34px;
+      box-shadow: 0 28px 72px rgba(15, 23, 42, 0.14);
+      cursor: zoom-in;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.12));
+    }
+
+    .project-hero-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(15, 23, 42, 0.12));
+      pointer-events: none;
+    }
+
+    .project-hero-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .project-hero-banner:hover img {
+      transform: scale(1.02);
+    }
+
+    .project-prose {
+      color: var(--apple-text);
+      max-width: none;
+    }
+
+    .project-prose > :first-child {
+      margin-top: 0;
+    }
+
+    .project-prose h2 {
+      font-size: clamp(1.6rem, 2vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-top: 3.2rem;
+      margin-bottom: 1rem;
+      color: var(--apple-text);
+    }
+
+    .project-prose h3 {
+      font-size: 1.2rem;
+      font-weight: 650;
+      margin-top: 2rem;
+      margin-bottom: 0.8rem;
+      color: var(--apple-text);
+    }
+
+    .project-prose p,
+    .project-prose li,
+    .project-prose blockquote {
+      color: #333336;
+      line-height: 1.9;
+      font-size: 1.02rem;
+    }
+
+    .project-prose a {
+      color: var(--apple-blue);
+      text-decoration: none;
+    }
+
+    .project-prose a:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+
+    .project-prose ul,
+    .project-prose ol {
+      padding-left: 1.3rem;
+      margin: 1.3rem 0;
+    }
+
+    .project-prose li + li {
+      margin-top: 0.55rem;
+    }
+
+    .project-prose hr {
+      margin: 3rem 0;
+      border: 0;
+      border-top: 1px solid var(--apple-border);
+    }
+
+    .project-prose blockquote {
+      margin: 2rem 0;
+      padding: 1.2rem 1.4rem;
+      border-left: 3px solid rgba(0, 113, 227, 0.32);
+      background: rgba(255, 255, 255, 0.54);
+      border-radius: 18px;
+    }
+
+    .project-prose code {
+      background: rgba(255, 255, 255, 0.86);
+      color: #e30052;
+      padding: 0.2em 0.45em;
+      border-radius: 8px;
+      font-weight: 500;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .project-prose pre {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid var(--apple-border);
+      border-radius: 18px;
+      padding: 1.25rem 1.4rem;
+      color: var(--apple-text);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+      overflow-x: auto;
+    }
+
+    .project-prose pre code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+    }
+
+    .project-empty {
+      text-align: center;
+      color: var(--apple-gray);
+      font-style: italic;
+      padding: 2rem 0;
+    }
+
+    .apple-bleed-media {
+      width: calc(100% + 4rem);
+      margin: 3rem -2rem;
+    }
+
+    .apple-bleed-frame {
+      overflow: hidden;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow: var(--apple-shadow);
+    }
+
+    .apple-bleed-media img {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: zoom-in;
+      transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .apple-bleed-media img:hover {
+      transform: scale(1.015);
+    }
+
+    .apple-bleed-media figcaption {
+      margin-top: 0.95rem;
+      text-align: center;
+      color: var(--apple-gray);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    .media-section-title {
+      font-size: clamp(1.7rem, 2vw, 2.15rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--apple-text);
+    }
+
+    .project-video-card {
+      overflow: hidden;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 20px 54px rgba(15, 23, 42, 0.08);
+    }
+
+    .project-video-card video {
+      width: 100%;
+      display: block;
+      background: #000;
+    }
+
+    .apple-bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: minmax(220px, 1fr);
+      gap: 22px;
+    }
+
+    .apple-bento-item {
+      position: relative;
+      overflow: hidden;
+      border-radius: 30px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(242, 242, 247, 0.88));
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+      cursor: zoom-in;
+      transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s ease;
+    }
+
+    .apple-bento-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 26px 60px rgba(15, 23, 42, 0.12);
+    }
+
+    .apple-bento-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .apple-bento-item:hover img {
+      transform: scale(1.04);
+    }
+
+    .apple-bento-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      padding: 1.1rem 1.2rem;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.02), rgba(15, 23, 42, 0.18));
+      pointer-events: none;
+    }
+
+    .apple-bento-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.92);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .apple-btn {
+      background: var(--apple-text);
+      color: #fff;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-weight: 500;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 12px 28px rgba(29, 29, 31, 0.14);
+    }
+
+    .apple-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .page-shell {
+      transition: filter 0.35s ease, transform 0.35s ease, opacity 0.35s ease;
+      transform-origin: center top;
+    }
+
+    .page-shell--blurred {
+      filter: blur(14px) saturate(0.9);
+      transform: scale(0.985);
+      opacity: 0.9;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+    }
+
+    .lightbox-stage {
+      width: min(100%, 1600px);
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lightbox-toolbar {
+      width: min(100%, 1440px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .lightbox-meta {
+      min-height: 20px;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .lightbox-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .lightbox-action {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .lightbox-action:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .lightbox-scroll {
+      width: min(100%, 1440px);
+      max-height: calc(100vh - 180px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.04);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    .lightbox-scroll--fit {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .lightbox-loading {
+      min-height: min(60vh, 520px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 14px;
+    }
+
+    .lightbox-spinner {
+      width: 34px;
+      height: 34px;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: rgba(255, 255, 255, 0.95);
+      border-radius: 999px;
+      animation: lightboxSpin 0.8s linear infinite;
+    }
+
+    @keyframes lightboxSpin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .lightbox-image {
+      display: block;
+      border-radius: 24px;
+      box-shadow: 0 32px 90px rgba(15, 23, 42, 0.28);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .lightbox-image--fit {
+      max-width: 100%;
+      max-height: calc(100vh - 180px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      margin: 0 auto;
+    }
+
+    .lightbox-image--actual {
+      max-width: none;
+      max-height: none;
+      width: auto;
+      height: auto;
+    }
+
+    .lightbox-hint {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.68);
+      text-align: center;
+    }
+
+    .lightbox-caption {
+      max-width: min(100%, 960px);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 14px;
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .lightbox-close:hover {
+      transform: scale(1.04);
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .lightbox-close svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .lightbox-fade-enter-active,
+    .lightbox-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+
+    .lightbox-fade-enter-from,
+    .lightbox-fade-leave-to {
+      opacity: 0;
+    }
+
+    @media (min-width: 768px) {
+      .apple-bleed-media {
+        width: calc(100% + 10rem);
+        margin-left: -5rem;
+        margin-right: -5rem;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .apple-bento-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .apple-bleed-media {
+        margin-top: 2.3rem;
+        margin-bottom: 2.3rem;
+      }
+
+      .apple-bento-grid {
+        grid-template-columns: 1fr;
+        grid-auto-rows: auto;
+      }
+
+      .apple-bento-item {
+        min-height: 260px;
+      }
+
+      .apple-bento-item.col-span-2,
+      .apple-bento-item.row-span-2 {
+        grid-column: span 1 / span 1;
+        grid-row: span 1 / span 1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-shell--blurred {
+        transform: none;
+      }
+
+      .lightbox-overlay {
+        padding: 16px;
+      }
+
+      .lightbox-toolbar {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .lightbox-actions {
+        justify-content: flex-start;
+      }
+
+      .lightbox-scroll {
+        max-height: calc(100vh - 196px);
+      }
+
+      .lightbox-image--fit {
+        max-height: calc(100vh - 196px);
+        border-radius: 18px;
+      }
+
+      .lightbox-close {
+        top: 12px;
+        right: 12px;
+        width: 44px;
+        height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="project-app">
+    <div class="page-shell" :class="{ 'page-shell--blurred': isLightboxOpen }">
+      <nav class="fixed top-0 left-0 right-0 z-50 apple-glass border-b border-gray-200/50 px-4 md:px-6 py-3 flex items-center justify-between fade-in">
+        <a href="/#projects" class="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>项目作品</span>
+        </a>
+        <span class="text-sm font-semibold text-gray-900 truncate max-w-[200px] md:max-w-none">{{ project?.title || 'Loading...' }}</span>
+        <div class="w-16"></div>
+      </nav>
+
+      <div v-if="loading" class="min-h-screen flex items-center justify-center">
+        <div class="w-10 h-10 border-4 border-gray-200 border-t-gray-800 rounded-full animate-spin"></div>
+      </div>
+
+      <template v-else-if="project">
+        <header class="relative w-full min-h-screen flex flex-col items-center justify-center pt-32 pb-12 px-4 text-center">
+          <div class="max-w-4xl mx-auto w-full z-10">
+            <h1 class="text-4xl md:text-6xl lg:text-7xl hero-title text-gray-900 mb-6 slide-up" style="animation-delay: 0.1s;">
+              {{ project.title }}
+            </h1>
+            <p class="text-lg md:text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed mb-10 slide-up" style="animation-delay: 0.2s;">
+              {{ project.summary }}
+            </p>
+
+            <div v-if="projectTags.length > 0" class="flex flex-wrap justify-center gap-2 mb-12 slide-up" style="animation-delay: 0.3s;">
+              <span v-for="tag in projectTags" :key="tag" class="tag-pill">{{ tag }}</span>
+            </div>
+
+            <div v-if="hasMetrics" class="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-3xl mx-auto slide-up" style="animation-delay: 0.4s;">
+              <div v-if="project.metric_1_label || project.metric_1_value" class="metric-card">
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">{{ project.metric_1_label }}</p>
+                <p class="text-3xl font-bold text-[#0071e3]">{{ project.metric_1_value }}</p>
+              </div>
+              <div v-if="project.metric_2_label || project.metric_2_value" class="metric-card">
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">{{ project.metric_2_label }}</p>
+                <p class="text-3xl font-bold text-[#0071e3]">{{ project.metric_2_value }}</p>
+              </div>
+              <div v-if="project.metric_3_label || project.metric_3_value" class="metric-card">
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">{{ project.metric_3_label }}</p>
+                <p class="text-3xl font-bold text-[#0071e3]">{{ project.metric_3_value }}</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <section v-if="heroImage" class="max-w-[1320px] mx-auto px-4 md:px-8 pt-4 mb-10 slide-up" style="animation-delay: 0.5s;">
+          <figure class="project-hero-banner aspect-[16/8.5] md:aspect-[16/7.3]" @click="openImagePreview(heroImage.fullSrc || heroImage.src, heroImage.alt)">
+            <img :src="heroImage.src" :alt="heroImage.alt || project.title" loading="eager" />
+          </figure>
+        </section>
+
+        <main class="relative z-20 pb-8">
+          <div class="max-w-3xl mx-auto px-6 md:px-8 slide-up" style="animation-delay: 0.6s;">
+            <article v-html="parsedContent" class="project-prose prose prose-lg prose-gray max-w-none" @click="handleContentClick"></article>
+          </div>
+        </main>
+
+        <section v-if="project.media_videos && project.media_videos.length > 0" class="max-w-[1200px] mx-auto px-4 md:px-8 pt-16 pb-8 slide-up">
+          <div class="flex items-center justify-between gap-4 mb-8">
+            <h2 class="media-section-title">演示视频</h2>
+          </div>
+          <div class="space-y-8">
+            <div v-for="(videoUrl, idx) in project.media_videos" :key="`${videoUrl}-${idx}`" class="project-video-card">
+              <video controls preload="metadata">
+                <source :src="videoUrl" type="video/mp4" />
+              </video>
+            </div>
+          </div>
+        </section>
+
+        <section v-if="galleryImages.length > 0" class="max-w-[1200px] mx-auto px-4 md:px-8 pt-16 pb-20 slide-up">
+          <div class="flex items-center justify-between gap-4 mb-8">
+            <div>
+              <h2 class="media-section-title"> 探索更多细节</h2>
+              <p class="mt-2 text-sm text-[#86868b]">从核心业务链路到极简的 UI 呈现，感受每一处工程与交互的用心打磨</p>
+            </div>
+          </div>
+          <div class="apple-bento-grid">
+            <button
+              v-for="(image, index) in galleryImages"
+              :key="`${image.src}-${index}`"
+              type="button"
+              class="apple-bento-item text-left"
+              :class="getBentoClass(index, galleryImages.length)"
+              @click="openImagePreview(image.fullSrc || image.src, image.alt)"
+            >
+              <img :src="image.src" :alt="image.alt || `${project.title} 细节图 ${index + 1}`" loading="lazy" />
+              <div class="apple-bento-overlay">
+                <span class="apple-bento-label">{{ image.caption || `Detail ${String(index + 1).padStart(2, '0')}` }}</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <div class="pb-32 text-center">
+          <a href="/#projects" class="apple-btn">返回作品集</a>
+        </div>
+      </template>
+
+      <div v-else class="min-h-screen flex items-center justify-center flex-col gap-6 px-4">
+        <div class="apple-glass-card p-12 text-center max-w-md w-full">
+          <svg class="w-16 h-16 mx-auto mb-6 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <h2 class="text-2xl font-bold mb-2 text-gray-900">未找到该项目</h2>
+          <p class="text-gray-500 mb-8">该作品可能已被移除或地址错误</p>
+          <a href="/#projects" class="apple-btn">返回主页</a>
+        </div>
+      </div>
+    </div>
+
+    <transition name="lightbox-fade">
+      <div
+        v-if="activeImage"
+        class="lightbox-overlay"
+        role="dialog"
+        aria-modal="true"
+        @click="closeImagePreview"
+      >
+        <button type="button" class="lightbox-close" aria-label="关闭图片预览" @click.stop="closeImagePreview">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+        <div class="lightbox-stage" @click.stop>
+          <div class="lightbox-toolbar">
+            <p class="lightbox-meta">
+              <template v-if="lightboxLoading">
+                Loading high-res image...
+              </template>
+              <template v-else-if="activeImage.width && activeImage.height">
+                {{ activeImage.width }} x {{ activeImage.height }}
+              </template>
+            </p>
+            <div class="lightbox-actions">
+              <button
+                v-if="canToggleLightboxMode"
+                type="button"
+                class="lightbox-action"
+                @click.stop="toggleLightboxMode"
+              >
+                {{ lightboxMode === 'fit' ? '1:1' : 'Fit' }}
+              </button>
+              <button
+                type="button"
+                class="lightbox-action"
+                @click.stop="openActiveImageInNewTab"
+              >
+                Open original
+              </button>
+            </div>
+          </div>
+          <div
+            ref="lightboxScroll"
+            class="lightbox-scroll"
+            :class="{ 'lightbox-scroll--fit': lightboxMode === 'fit' && !lightboxLoading }"
+          >
+            <div v-if="lightboxLoading" class="lightbox-loading">
+              <span class="lightbox-spinner"></span>
+              <span>Preparing a sharper preview...</span>
+            </div>
+            <img
+              v-else
+              :key="`${activeImage.src}-${lightboxMode}`"
+              :src="activeImage.src"
+              :alt="activeImage.alt || '图片预览'"
+              class="lightbox-image"
+              :class="lightboxMode === 'actual' ? 'lightbox-image--actual' : 'lightbox-image--fit'"
+            />
+          </div>
+          <p class="lightbox-hint">
+            {{ lightboxMode === 'fit' ? 'Switch to 1:1 to inspect small UI details.' : 'Actual-size mode enabled. Scroll to inspect the full image.' }}
+          </p>
+          <p v-if="activeImage.alt" class="lightbox-caption">{{ activeImage.alt }}</p>
+        </div>
+      </div>
+    </transition>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } = Vue;
+
+    const escapeHtml = (value) => String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+    const markedRenderer = new marked.Renderer();
+    markedRenderer.image = (...args) => {
+      let href = "";
+      let title = "";
+      let text = "";
+
+      if (args.length === 1 && args[0] && typeof args[0] === "object") {
+        href = args[0].href ?? "";
+        title = args[0].title ?? "";
+        text = args[0].text ?? "";
+      } else {
+        [href = "", title = "", text = ""] = args;
+      }
+
+      const safeHref = escapeHtml(href);
+      const safeTitle = escapeHtml(title);
+      const safeText = escapeHtml(text);
+      const caption = safeTitle || safeText;
+
+      if (!safeHref) {
+        return "";
+      }
+
+      return `
+        <figure class="apple-bleed-media">
+          <div class="apple-bleed-frame">
+            <img src="${safeHref}" alt="${safeText}" title="${safeTitle}" loading="lazy" data-lightbox-src="${safeHref}" />
+          </div>
+          ${caption ? `<figcaption>${caption}</figcaption>` : ""}
+        </figure>
+      `;
+    };
+    const resolveApiUrl = (base, path) => {
+      const rawPath = typeof path === "string" ? path.trim() : "";
+      if (!rawPath) return "";
+      if (/^https?:\/\//i.test(rawPath)) return rawPath;
+
+      const normalizedPath = rawPath.startsWith("/") ? rawPath.slice(1) : rawPath;
+      const normalizedBase = typeof base === "string" ? base.trim() : "";
+      if (!normalizedBase) {
+        return rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+      }
+
+      try {
+        const baseUrl = normalizedBase.endsWith("/") ? normalizedBase : `${normalizedBase}/`;
+        return new URL(normalizedPath, baseUrl).toString();
+      } catch (_) {
+        return rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+      }
+    };
+    const getApiBaseOverride = () => {
+      if (typeof window === "undefined") return "";
+
+      const searchParams = new URLSearchParams(window.location.search || "");
+      const queryValue = String(searchParams.get("apiBase") || "").trim();
+      const windowValue = String(window.__PORTFOLIO_API_BASE__ || "").trim();
+      const metaValue = String(
+        document.querySelector('meta[name="api-base"]')?.getAttribute("content") || ""
+      ).trim();
+      let storageValue = "";
+
+      try {
+        storageValue = String(window.localStorage?.getItem("portfolio.apiBase") || "").trim();
+      } catch (_) {
+        storageValue = "";
+      }
+
+      const normalizeBase = (value) => {
+        if (!value) return "";
+        try {
+          const parsed = new URL(value, window.location.href);
+          return parsed.href.replace(/\/+$/, "");
+        } catch (_) {
+          return "";
+        }
+      };
+
+      const queryBase = normalizeBase(queryValue);
+      if (queryBase) {
+        try {
+          window.localStorage?.setItem("portfolio.apiBase", queryBase);
+        } catch (_) {}
+        return queryBase;
+      }
+
+      for (const candidate of [windowValue, metaValue, storageValue]) {
+        const normalized = normalizeBase(candidate);
+        if (normalized) return normalized;
+      }
+
+      return "";
+    };
+    const buildApiRequestCandidates = (url) => {
+      const rawUrl = typeof url === "string" ? url.trim() : "";
+      if (!rawUrl) return [];
+      if (/^https?:\/\//i.test(rawUrl)) return [rawUrl];
+
+      const normalizedPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
+      const candidates = [];
+      const seen = new Set();
+      const addCandidate = (base) => {
+        const resolved = resolveApiUrl(base, normalizedPath);
+        if (!resolved || seen.has(resolved)) return;
+        seen.add(resolved);
+        candidates.push(resolved);
+      };
+
+      if (typeof window !== "undefined") {
+        const overrideBase = getApiBaseOverride();
+        if (overrideBase) addCandidate(overrideBase);
+
+        const { protocol, origin, hostname, port } = window.location;
+        if (origin && origin !== "null") {
+          addCandidate(origin);
+        }
+
+        const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
+        const devPorts = new Set(["3000", "4173", "5173", "5500", "5501", "8080", "8081"]);
+        if (protocol === "file:" || isLocalHost || devPorts.has(String(port || ""))) {
+          if (hostname === "127.0.0.1") {
+            addCandidate("http://127.0.0.1:8000");
+            addCandidate("http://localhost:8000");
+          } else {
+            addCandidate("http://localhost:8000");
+            addCandidate("http://127.0.0.1:8000");
+          }
+        }
+      }
+
+      if (candidates.length === 0) addCandidate("");
+      return candidates;
+    };
+    const requestApi = async (url, options = {}) => {
+      const candidates = buildApiRequestCandidates(url);
+      let lastNetworkError = null;
+      let lastResponse = null;
+
+      for (let index = 0; index < candidates.length; index += 1) {
+        const candidate = candidates[index];
+        try {
+          const res = await fetch(candidate, options);
+          if (res.ok) return res;
+
+          lastResponse = res;
+          const canFallback = index < candidates.length - 1;
+          if (canFallback && (res.status === 404 || res.status === 405)) {
+            continue;
+          }
+          return res;
+        } catch (err) {
+          lastNetworkError = err instanceof Error ? err : new Error(String(err || "request_failed"));
+        }
+      }
+
+      if (lastResponse) return lastResponse;
+      throw lastNetworkError || new Error(`Failed to request ${String(url || "")}`);
+    };
+
+    createApp({
+      setup() {
+        const project = ref(null);
+        const loading = ref(true);
+        const activeImage = ref(null);
+        const lightboxLoading = ref(false);
+        const lightboxMode = ref("fit");
+        const lightboxScroll = ref(null);
+
+        const parseProjectId = () => {
+          const urlParams = new URLSearchParams(window.location.search || "");
+          const raw = String(urlParams.get("id") || "").trim();
+          if (!raw) return null;
+          const parsed = Number.parseInt(raw, 10);
+          if (!Number.isFinite(parsed) || parsed <= 0) return null;
+          return parsed;
+        };
+
+        const parseRouteSlug = () => {
+          const urlParams = new URLSearchParams(window.location.search || "");
+          const querySlug = String(urlParams.get("slug") || "").trim();
+          if (querySlug) {
+            return querySlug;
+          }
+
+          const pathname = String(window.location.pathname || "").trim();
+          const matched = pathname.match(/^\/projects\/([^/?#]+)/i);
+          if (!matched || !matched[1]) return "";
+          try {
+            return decodeURIComponent(matched[1]).trim();
+          } catch (_) {
+            return String(matched[1]).trim();
+          }
+        };
+
+        const normalizeProjectPayload = (payload) => {
+          const source = payload && typeof payload === "object" ? payload : {};
+          return {
+            id: source.id ?? null,
+            project_id: source.project_id ?? source.id ?? null,
+            title: source.title ?? source.project_title ?? "",
+            summary: source.summary ?? source.project_summary ?? "",
+            tags: source.tags ?? source.project_tags ?? "",
+            preview_image_url: source.preview_image_url ?? source.project_preview_image_url ?? "",
+            metric_1_label: source.metric_1_label ?? source.project_metric_1_label ?? "",
+            metric_1_value: source.metric_1_value ?? source.project_metric_1_value ?? "",
+            metric_2_label: source.metric_2_label ?? source.project_metric_2_label ?? "",
+            metric_2_value: source.metric_2_value ?? source.project_metric_2_value ?? "",
+            metric_3_label: source.metric_3_label ?? source.project_metric_3_label ?? "",
+            metric_3_value: source.metric_3_value ?? source.project_metric_3_value ?? "",
+            page_content: source.page_content ?? "",
+            media_images: Array.isArray(source.media_images) ? source.media_images : [],
+            media_videos: Array.isArray(source.media_videos) ? source.media_videos : []
+          };
+        };
+
+        const fetchJson = async (url) => {
+          const res = await requestApi(url, {
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+          });
+          if (!res.ok) return null;
+          return res.json();
+        };
+
+        const projectTags = computed(() => {
+          if (!project.value || !project.value.tags) return [];
+          if (Array.isArray(project.value.tags)) return project.value.tags.slice(0, 6);
+          return String(project.value.tags).split(/[,，、|;；\n]+/).map((tag) => tag.trim()).filter(Boolean).slice(0, 6);
+        });
+
+        const hasMetrics = computed(() => {
+          if (!project.value) return false;
+          return !!(
+            project.value.metric_1_label || project.value.metric_1_value ||
+            project.value.metric_2_label || project.value.metric_2_value ||
+            project.value.metric_3_label || project.value.metric_3_value
+          );
+        });
+
+        const normalizeMediaImage = (image, index) => {
+          if (typeof image === "string") {
+            const src = image.trim();
+            return src ? {
+              src,
+              fullSrc: src,
+              alt: `${project.value?.title || "项目"} 图片 ${index + 1}`,
+              caption: `Detail ${String(index + 1).padStart(2, "0")}`
+            } : null;
+          }
+
+          if (image && typeof image === "object") {
+            const fullSrc = String(image.full_url ?? image.lightbox_url ?? image.original_url ?? image.url ?? image.src ?? image.image_url ?? "").trim();
+            const src = String(image.preview_url ?? image.thumbnail_url ?? image.src ?? image.url ?? image.image_url ?? fullSrc).trim();
+            if (!src) return null;
+            return {
+              src,
+              fullSrc: fullSrc || src,
+              alt: String(image.alt ?? image.title ?? image.caption ?? `${project.value?.title || "项目"} 图片 ${index + 1}`).trim(),
+              caption: String(image.caption ?? image.title ?? `Detail ${String(index + 1).padStart(2, "0")}`).trim()
+            };
+          }
+
+          return null;
+        };
+
+        const normalizedMediaImages = computed(() => {
+          if (!project.value?.media_images?.length) return [];
+          return project.value.media_images.map((image, index) => normalizeMediaImage(image, index)).filter(Boolean);
+        });
+
+        const heroImage = computed(() => normalizedMediaImages.value[0] || null);
+        const galleryImages = computed(() => normalizedMediaImages.value.slice(1));
+        const isLightboxOpen = computed(() => !!activeImage.value);
+        const canToggleLightboxMode = computed(() => !!activeImage.value && !lightboxLoading.value);
+
+        const parsedContent = computed(() => {
+          if (!project.value || !project.value.page_content) {
+            return '<p class="project-empty">暂无详细内容...</p>';
+          }
+
+          return marked.parse(project.value.page_content, {
+            renderer: markedRenderer,
+            gfm: true,
+            breaks: true
+          });
+        });
+
+        const getBentoClass = (index, total) => {
+          if (total === 1) return "col-span-3 row-span-2";
+          if (total === 2) return index === 0 ? "col-span-2 row-span-2" : "col-span-1 row-span-2";
+          if (total === 3) return index === 0 ? "col-span-2 row-span-2" : "col-span-1 row-span-1";
+
+          const cycle = index % 6;
+          if (cycle === 0) return "col-span-2 row-span-2";
+          if (cycle === 1) return "col-span-1 row-span-1";
+          if (cycle === 2) return "col-span-1 row-span-2";
+          if (cycle === 3) return "col-span-2 row-span-1";
+          if (cycle === 4) return "col-span-1 row-span-1";
+          return "col-span-1 row-span-1";
+        };
+
+        const resetLightboxScroll = () => {
+          if (!lightboxScroll.value) return;
+          lightboxScroll.value.scrollTop = 0;
+          lightboxScroll.value.scrollLeft = 0;
+        };
+
+        const preloadImage = (src) => new Promise((resolve, reject) => {
+          const img = new Image();
+          let settled = false;
+
+          const resolveOnce = () => {
+            if (settled) return;
+            settled = true;
+            resolve({
+              width: img.naturalWidth || 0,
+              height: img.naturalHeight || 0,
+            });
+          };
+
+          const rejectOnce = () => {
+            if (settled) return;
+            settled = true;
+            reject(new Error("Image failed to load"));
+          };
+
+          img.onload = resolveOnce;
+          img.onerror = rejectOnce;
+          img.src = src;
+
+          if (img.complete && img.naturalWidth) {
+            resolveOnce();
+            return;
+          }
+
+          if (typeof img.decode === "function") {
+            img.decode().then(resolveOnce).catch(() => {});
+          }
+        });
+
+        const openImagePreview = async (src, alt = "") => {
+          const normalizedSrc = String(src || "").trim();
+          if (!normalizedSrc) return;
+          activeImage.value = {
+            src: normalizedSrc,
+            alt: String(alt || "").trim(),
+            width: 0,
+            height: 0,
+          };
+          lightboxLoading.value = true;
+          lightboxMode.value = "fit";
+          await nextTick();
+          resetLightboxScroll();
+
+          try {
+            const { width, height } = await preloadImage(normalizedSrc);
+            if (!activeImage.value || activeImage.value.src !== normalizedSrc) return;
+            activeImage.value = {
+              ...activeImage.value,
+              width,
+              height,
+            };
+          } catch (error) {
+            console.warn("Image preview preload failed:", error);
+          } finally {
+            if (activeImage.value && activeImage.value.src === normalizedSrc) {
+              lightboxLoading.value = false;
+            }
+          }
+        };
+
+        const closeImagePreview = () => {
+          activeImage.value = null;
+          lightboxLoading.value = false;
+          lightboxMode.value = "fit";
+          resetLightboxScroll();
+        };
+
+        const toggleLightboxMode = async () => {
+          if (!activeImage.value || lightboxLoading.value) return;
+          lightboxMode.value = lightboxMode.value === "fit" ? "actual" : "fit";
+          await nextTick();
+          resetLightboxScroll();
+        };
+
+        const openActiveImageInNewTab = () => {
+          if (!activeImage.value?.src) return;
+          window.open(activeImage.value.src, "_blank", "noopener,noreferrer");
+        };
+
+        const handleContentClick = (event) => {
+          const target = event.target;
+          if (!(target instanceof Element)) return;
+          const image = target.closest("img");
+          if (!image) return;
+          const imageSrc = image.getAttribute("data-lightbox-src") || image.currentSrc || image.getAttribute("src");
+          if (!imageSrc) return;
+          event.preventDefault();
+          openImagePreview(imageSrc, image.getAttribute("alt"));
+        };
+
+        const handleKeydown = (event) => {
+          if (event.key === "Escape" && activeImage.value) {
+            closeImagePreview();
+          }
+        };
+
+        const fetchProject = async () => {
+          const id = parseProjectId();
+          const slug = parseRouteSlug();
+          try {
+            let payload = null;
+            if (id) {
+              payload = await fetchJson(`/api/project-pages/by-project/${encodeURIComponent(id)}`) || await fetchJson(`/api/projects/${encodeURIComponent(id)}`);
+            } else if (slug) {
+              payload = await fetchJson(`/api/project-pages/${encodeURIComponent(slug)}`);
+            }
+            if (payload) {
+              project.value = normalizeProjectPayload(payload);
+              document.title = `${project.value.title || "项目探索"} | 阿桦.`;
+            }
+          } catch (error) {
+            console.error("项目加载失败:", error);
+          } finally {
+            loading.value = false;
+          }
+        };
+
+        watch(isLightboxOpen, (open) => {
+          document.body.classList.toggle("lightbox-open", open);
+        });
+
+        onMounted(() => {
+          window.addEventListener("keydown", handleKeydown);
+          fetchProject();
+        });
+
+        onBeforeUnmount(() => {
+          window.removeEventListener("keydown", handleKeydown);
+          document.body.classList.remove("lightbox-open");
+        });
+
+        return {
+          project,
+          loading,
+          parsedContent,
+          projectTags,
+          hasMetrics,
+          activeImage,
+          lightboxLoading,
+          lightboxMode,
+          lightboxScroll,
+          canToggleLightboxMode,
+          isLightboxOpen,
+          heroImage,
+          galleryImages,
+          getBentoClass,
+          handleContentClick,
+          closeImagePreview,
+          openImagePreview,
+          toggleLightboxMode,
+          openActiveImageInNewTab,
+        };
+      }
+    }).mount("#project-app");
+  </script>
+</body>
+</html>

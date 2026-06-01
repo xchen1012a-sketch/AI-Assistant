@@ -1,0 +1,1834 @@
+﻿<!doctype html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>阿桦 - 掌控台 (Admin Console)</title>
+  <link rel="icon" type="image/svg+xml" href="/static/images/favicon-circle.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    /* macOS 风格滚动条 */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.1); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.2); }
+    
+    /* 苹果风输入框基础统一样式 */
+    .apple-input {
+      width: 100%;
+      background-color: #f5f5f7;
+      border: 1px solid transparent;
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      color: #1d1d1f;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+    .apple-input:focus {
+      background-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
+      border-color: #0071e3;
+    }
+    .apple-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #86868b;
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body class="bg-[#e5e5ea] text-[#1d1d1f] font-sans antialiased">
+  <div id="admin-app" class="min-h-screen flex text-sm">
+    
+    <section v-if="!token" class="fixed inset-0 z-50 flex items-center justify-center bg-[#f5f5f7] backdrop-blur-md">
+      <div class="w-full max-w-sm bg-white/80 backdrop-blur-[30px] rounded-[2.5rem] p-10 shadow-[0_24px_48px_rgba(0,0,0,0.08)] border border-white/60">
+        <div class="w-12 h-12 mx-auto mb-6 bg-black rounded-xl shadow-lg flex items-center justify-center">
+          <span class="text-white font-bold text-xl">H</span>
+        </div>
+        <h1 class="text-2xl font-bold text-center text-[#1d1d1f] tracking-tight mb-8">Admin Login</h1>
+        <form @submit.prevent="login" class="space-y-4">
+          <div>
+            <input v-model="loginForm.username" type="text" class="apple-input" placeholder="Username" required />
+          </div>
+          <div>
+            <input v-model="loginForm.password" type="password" class="apple-input" placeholder="Password" required />
+          </div>
+          <button type="submit" class="w-full bg-[#0071e3] text-white rounded-xl py-3 font-semibold mt-4 hover:bg-[#0077ed] transition-colors active:scale-[0.98]">
+            Sign In
+          </button>
+        </form>
+        <div class="mt-4 min-h-[60px]">
+          <p v-if="loginStatus" class="text-center text-xs" :class="loginSuccess ? 'text-green-600' : 'text-[#ff3b30]'">
+            {{ loginStatus }}
+          </p>
+          <div v-if="loginDebug" class="mt-2 p-2 bg-gray-100 rounded text-xs text-left overflow-auto max-h-32">
+            <pre>{{ loginDebug }}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside v-if="token" class="w-64 bg-white/60 backdrop-blur-[30px] border-r border-[#d2d2d7] h-screen fixed left-0 top-0 flex flex-col py-6">
+      <div class="px-6 mb-8 flex items-center gap-3">
+        <div class="w-8 h-8 bg-gradient-to-br from-gray-800 to-black rounded-lg shadow-md flex items-center justify-center text-white font-bold">H</div>
+        <div>
+          <h2 class="font-bold text-[#1d1d1f] tracking-tight">阿桦</h2>
+          <p class="text-[10px] text-[#86868b] uppercase tracking-wider">Control Center</p>
+        </div>
+      </div>
+      
+      <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
+        <button v-for="tab in tabs" :key="tab.id" @click="activeTab = tab.id" 
+          class="w-full text-left px-4 py-2 rounded-lg text-[13px] font-medium transition-colors"
+          :class="activeTab === tab.id ? 'bg-[#0071e3] text-white shadow-sm' : 'text-[#424245] hover:bg-black/5'">
+          {{ tab.name }}
+        </button>
+      </nav>
+
+      <div class="px-4 pt-4 border-t border-[#d2d2d7] space-y-2 mt-auto">
+        <p class="text-[10px] text-[#86868b] text-center mb-2">{{ actionStatus }}</p>
+        <div v-if="debugMode && debugMessages.length" class="rounded-2xl bg-black/5 px-3 py-2 text-[10px] text-[#424245] overflow-auto max-h-40">
+          <pre class="whitespace-pre-wrap break-words">{{ debugMessages.join('\n') }}</pre>
+        </div>
+        <button @click="logout" class="w-full text-left px-4 py-2 rounded-lg text-[13px] font-medium text-[#ff3b30] hover:bg-[#ff3b30]/10 transition-colors">
+          退出登录 (Log out)
+        </button>
+      </div>
+    </aside>
+
+    <main v-if="token" class="flex-1 ml-64 p-10 h-screen overflow-y-auto bg-[#f5f5f7]">
+      <div class="max-w-4xl mx-auto space-y-8 pb-20">
+        
+        <header class="flex items-center justify-between mb-8">
+          <h1 class="text-3xl font-bold text-[#1d1d1f] tracking-tight">{{ currentTabName }}</h1>
+          <button @click="saveCurrentTab" class="bg-[#0071e3] text-white px-6 py-2 rounded-full font-medium hover:bg-[#0077ed] active:scale-[0.98] transition-all shadow-[0_4px_12px_rgba(0,113,227,0.3)]">
+            {{ primaryActionLabel }}
+          </button>
+        </header>
+
+        <div v-if="activeTab === 'hero'" class="bg-white rounded-[2rem] p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)] space-y-6">
+          <div class="grid grid-cols-2 gap-6">
+            <div class="col-span-2 md:col-span-1">
+              <label class="apple-label">导航栏品牌名 (Nav Brand)</label>
+              <input v-model="heroForm.nav_brand" class="apple-input" placeholder="Hi, I'm Howie" />
+            </div>
+            <div class="col-span-2 md:col-span-1">
+              <label class="apple-label">大标题 (Heading)</label>
+              <input v-model="heroForm.heading" class="apple-input" placeholder="Hi, I'm Howie." />
+            </div>
+            <div class="col-span-2">
+              <label class="apple-label">副标题 (Subtitle)</label>
+              <input v-model="heroForm.subtitle" class="apple-input" placeholder="AIGC 应用开发实习生" />
+            </div>
+            <div class="col-span-2 md:col-span-1">
+              <label class="apple-label">简介行 1 (Intro Line 1)</label>
+              <input v-model="heroForm.intro_line_1" class="apple-input" />
+            </div>
+            <div class="col-span-2 md:col-span-1">
+              <label class="apple-label">简介行 2 (Intro Line 2)</label>
+              <input v-model="heroForm.intro_line_2" class="apple-input" />
+            </div>
+            <div class="col-span-2">
+              <label class="apple-label">名言警句 (Quote)</label>
+              <input v-model="heroForm.quote_text" class="apple-input" />
+            </div>
+            
+            <div class="col-span-2 border-t border-[#e5e5ea] pt-6">
+              <label class="apple-label">主视觉核心头像 (Avatar Image)</label>
+              <div class="flex items-center gap-3">
+                <input v-model="heroForm.avatar_image_url" class="apple-input flex-1" placeholder="填写 URL 或点击右侧上传" />
+                <label class="shrink-0 bg-[#f5f5f7] border border-[#d2d2d7] text-[#1d1d1f] px-5 py-[0.65rem] rounded-xl text-sm font-medium cursor-pointer hover:bg-[#e5e5ea] transition-colors">
+                  本地上传
+                  <input type="file" class="hidden" accept="image/*" @change="uploadImage($event, heroForm, 'avatar_image_url')" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'resume'" class="bg-white rounded-[2rem] p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)] space-y-8">
+          <p class="text-sm text-[#86868b] mb-4">提示：多行内容请直接按回车换行，前端会自动渲染为带有小圆点的列表。</p>
+          
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2">基础信息</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <input v-model="resumeForm.name" class="apple-input" placeholder="姓名 (如：阿桦 XX.)" />
+              <input v-model="resumeForm.title" class="apple-input" placeholder="副标题 (如：AIGC 实习生)" />
+              <input v-model="resumeForm.email" class="apple-input" placeholder="邮箱" />
+              <input v-model="resumeForm.location" class="apple-input" placeholder="所在与期望城市" />
+              <input v-model="resumeForm.availability" class="apple-input col-span-2" placeholder="到岗时间与周期" />
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2">求职意向</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <input v-model="resumeForm.intent_title" class="apple-input" placeholder="意向岗位" />
+              <input v-model="resumeForm.intent_season" class="apple-input" placeholder="应聘批次 (如：2026 春招)" />
+              <input v-model="resumeForm.intent_summary" class="apple-input col-span-2" placeholder="意向摘要 (如：AI 应用产品 / 全栈工程落地)" />
+              <textarea v-model="resumeForm.intent_details" class="apple-input col-span-2 h-24" placeholder="意向细节 (回车换行)"></textarea>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2">个人信息补充</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <input v-model="resumeForm.profile_title" class="apple-input col-span-2" placeholder="个人信息副标题 (如：AIGC 应用开发候选人)" />
+              <textarea v-model="resumeForm.profile_details" class="apple-input col-span-2 h-24" placeholder="个人信息细节 (回车换行)"></textarea>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2">教育背景</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <input v-model="resumeForm.edu_school" class="apple-input" placeholder="学校与专业" />
+              <input v-model="resumeForm.edu_time" class="apple-input" placeholder="时间 (如：2023 - 2026)" />
+              <input v-model="resumeForm.edu_title" class="apple-input col-span-2" placeholder="教育副标题 (如：在读 / 预计 2026 年实习)" />
+              <textarea v-model="resumeForm.edu_details" class="apple-input col-span-2 h-24" placeholder="课程与成绩细节 (回车换行)"></textarea>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2">专业技能 (逗号分隔)</h3>
+            <div class="grid grid-cols-1 gap-4">
+              <div>
+                <label class="apple-label">核心项</label>
+                <input v-model="resumeForm.skill_core" class="apple-input" placeholder="如：Python, FastAPI, Vue 3" />
+              </div>
+              <div>
+                <label class="apple-label">AI 与数据能力</label>
+                <input v-model="resumeForm.skill_ai" class="apple-input" placeholder="如：LangChain, RAG, SQLite" />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2">项目经历</h3>
+            <div class="bg-[#f5f5f7] border border-[#e5e5ea] rounded-xl p-4 grid grid-cols-2 gap-3">
+              <input v-model="newResumeProject.title" class="apple-input col-span-2" placeholder="项目标题" />
+              <textarea v-model="newResumeProject.summary" class="apple-input col-span-2 h-20" placeholder="项目描述（用于前端简历与项目展示）"></textarea>
+              <input v-model="newResumeProject.sort_order" type="number" class="apple-input" placeholder="排序值（数字越小越靠前）" />
+              <input v-model="newResumeProject.tags" class="apple-input" placeholder="标签（逗号分隔，如：FastAPI, Vue 3）" />
+              <input v-model="newResumeProject.route_slug" class="apple-input" placeholder="详情页路由 Slug（选填）" />
+              <input v-model="newResumeProject.preview_image_url" class="apple-input col-span-2" placeholder="项目预览图 URL（选填）" />
+              <button @click="createItem('projects', newResumeProject)" class="col-span-2 bg-[#1d1d1f] text-white py-2 rounded-xl hover:bg-black transition-colors">
+                + 添加项目经历
+              </button>
+            </div>
+
+            <div v-for="item in lists.projects" :key="`resume-project-${item.id}`" class="bg-white border border-[#e5e5ea] rounded-2xl p-4 space-y-2">
+              <div class="flex justify-between items-center gap-4">
+                <p class="text-xs text-[#86868b]">项目 #{{ item.id }}</p>
+                <div class="flex items-center gap-3">
+                  <a :href="projectPreviewHref(item)" target="_blank" rel="noopener noreferrer" class="text-xs text-[#0071e3] hover:underline">预览详情页</a>
+                  <button @click="deleteItem('projects', item.id)" class="text-xs text-[#ff3b30] hover:underline">删除</button>
+                </div>
+              </div>
+              <input v-model="item.title" class="apple-input" placeholder="项目标题" />
+              <textarea v-model="item.summary" class="apple-input h-20" placeholder="项目描述"></textarea>
+              <div class="grid grid-cols-2 gap-3">
+                <input v-model="item.sort_order" @change="sortContentList('projects')" type="number" class="apple-input" placeholder="排序值（数字越小越靠前）" />
+                <input v-model="item.tags" class="apple-input" placeholder="标签（逗号分隔）" />
+                <input v-model="item.route_slug" class="apple-input" placeholder="详情页路由 Slug" />
+              </div>
+              <input v-model="item.preview_image_url" class="apple-input" placeholder="项目预览图 URL（选填）" />
+              <p class="text-xs text-[#86868b] break-all">当前路由：{{ projectPreviewHref(item) }}</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2">实践经历</h3>
+            <div class="bg-[#f5f5f7] border border-[#e5e5ea] rounded-xl p-4 grid grid-cols-2 gap-3">
+              <input v-model="newResumePractice.title" class="apple-input col-span-2" placeholder="实践标题（可包含年份，如：2025｜校园技术社团）" />
+              <input v-model="newResumePractice.sort_order" type="number" class="apple-input col-span-2" placeholder="排序值（数字越小越靠前）" />
+              <textarea v-model="newResumePractice.desc" class="apple-input col-span-2 h-20" placeholder="实践描述（前端简历主文案）"></textarea>
+              <textarea v-model="newResumePractice.image_url" class="apple-input col-span-2 h-20" placeholder="扩展细节（可多行，前端简历中作为要点列表）"></textarea>
+              <button @click="createItem('timeline', newResumePractice)" class="col-span-2 bg-[#1d1d1f] text-white py-2 rounded-xl hover:bg-black transition-colors">
+                + 添加实践经历
+              </button>
+            </div>
+
+            <div v-for="item in lists.timeline" :key="`resume-practice-${item.id}`" class="bg-white border border-[#e5e5ea] rounded-2xl p-4 space-y-2">
+              <div class="flex justify-between items-center">
+                <p class="text-xs text-[#86868b]">实践 #{{ item.id }}</p>
+                <button @click="deleteItem('timeline', item.id)" class="text-xs text-[#ff3b30] hover:underline">删除</button>
+              </div>
+              <input v-model="item.title" class="apple-input" placeholder="实践标题（建议包含年份）" />
+              <input v-model="item.sort_order" @change="sortTimelineItems" type="number" class="apple-input" placeholder="排序值（数字越小越靠前）" />
+              <textarea v-model="item.desc" class="apple-input h-20" placeholder="实践描述（主文案）"></textarea>
+              <textarea v-model="item.image_url" class="apple-input h-20" placeholder="扩展细节（可多行）"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'blocks'" class="space-y-8">
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2 mb-4">代码展示 (Code Anatomy)</h3>
+            <div class="space-y-4">
+              <textarea v-model="blocksForm.code_title" class="apple-input h-20" placeholder="大标题（两行；第一行白色，第二行透明。支持回车换行）"></textarea>
+              <textarea v-model="blocksForm.code_desc" class="apple-input h-24" placeholder="描述文案"></textarea>
+              <textarea v-model="blocksForm.code_snippet" class="apple-input h-32 font-mono text-xs" placeholder="代码片段 (后端将存储为纯文本，前端按需渲染)"></textarea>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm">
+            <h3 class="text-lg font-bold border-b border-[#e5e5ea] pb-2 mb-4">个人宣言 (The Philosophy)</h3>
+            <div class="space-y-4">
+              <textarea v-model="blocksForm.manifesto_line1" class="apple-input h-20" placeholder="第一行 (支持回车换行)"></textarea>
+              <textarea v-model="blocksForm.manifesto_line2" class="apple-input h-20" placeholder="第二行 (支持回车换行)"></textarea>
+              <input v-model="blocksForm.manifesto_highlight" class="apple-input text-[#0071e3]" placeholder="高亮渐变词 (如：“同理心引擎”)" />
+              <textarea v-model="blocksForm.manifesto_body" class="apple-input h-24" placeholder="底部阐述详情"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'projects'" class="space-y-8">
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm border border-[#0071e3]/20">
+            <h3 class="text-lg font-bold text-[#0071e3] mb-4">新增项目卡片</h3>
+            <p class="text-xs text-[#86868b] mb-4">添加成功后会自动生成项目 ID，并自动回填到「项目详情页管理」的关联项目。</p>
+            <div class="grid grid-cols-2 gap-4">
+              <input v-model="newProject.title" class="apple-input col-span-2" placeholder="项目标题" />
+              <input v-model="newProject.sort_order" type="number" class="apple-input col-span-2" placeholder="排序值（数字越小越靠前）" />
+              <input v-model="newProject.tags" class="apple-input col-span-2" placeholder="项目标签 (用逗号分隔，如：Python, React, AI)" />
+              <textarea v-model="newProject.summary" class="apple-input col-span-2 h-20" placeholder="项目摘要 (展示在卡片上)"></textarea>
+              
+              <div class="col-span-2 border-t border-[#e5e5ea] mt-2 pt-4">
+                <p class="apple-label">独立详情页 Markdown 内容</p>
+                <textarea v-model="newProject.page_content" class="apple-input font-mono text-xs h-32" placeholder="# 背景&#10;支持 Markdown 语法，用于生成独立的 project.html 页面内容"></textarea>
+              </div>
+
+              <div class="col-span-2 mt-2">
+                <p class="apple-label">封面大图 (Preview Image)</p>
+                <div class="flex items-center gap-3">
+                  <input v-model="newProject.preview_image_url" class="apple-input flex-1" placeholder="图片 URL" />
+                  <label class="shrink-0 bg-[#f5f5f7] border border-[#d2d2d7] text-[#1d1d1f] px-5 py-[0.65rem] rounded-xl text-sm font-medium cursor-pointer hover:bg-[#e5e5ea] transition-colors">
+                    本地上传
+                    <input type="file" class="hidden" accept="image/*" @change="uploadImage($event, newProject, 'preview_image_url')" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="col-span-2 grid grid-cols-1 md:grid-cols-3 gap-2 mt-2 bg-[#f5f5f7] p-4 rounded-xl border border-[#e5e5ea]">
+                <p class="col-span-3 apple-label mb-0">玻璃悬浮参数丝带 (选填，留空则前端隐藏)</p>
+                <div>
+                  <input v-model="newProject.metric_1_label" class="apple-input mb-1 !bg-white" placeholder="参数1名称 (如：Recall)" />
+                  <input v-model="newProject.metric_1_value" class="apple-input !bg-white" placeholder="参数1数值 (如：99.2%)" />
+                </div>
+                <div>
+                  <input v-model="newProject.metric_2_label" class="apple-input mb-1 !bg-white" placeholder="参数2名称" />
+                  <input v-model="newProject.metric_2_value" class="apple-input !bg-white" placeholder="参数2数值" />
+                </div>
+                <div>
+                  <input v-model="newProject.metric_3_label" class="apple-input mb-1 !bg-white" placeholder="参数3名称" />
+                  <input v-model="newProject.metric_3_value" class="apple-input !bg-white" placeholder="参数3数值" />
+                </div>
+              </div>
+
+              <button @click="createItem('projects', newProject)" class="col-span-2 bg-[#1d1d1f] text-white py-2 rounded-xl mt-2 hover:bg-black transition-colors">
+                + 添加项目
+              </button>
+            </div>
+          </div>
+
+          <div v-for="item in lists.projects" :key="item.id" class="bg-white rounded-[2rem] p-6 shadow-sm flex flex-col gap-4 border border-[#e5e5ea]"> 
+            <div class="flex justify-between items-center border-b border-[#e5e5ea] pb-2">
+              <div>
+                <span class="font-bold text-[#1d1d1f]">{{ item.title || '未命名项目' }}</span>
+                <p class="text-xs text-[#86868b] mt-1">项目 ID：{{ item.id || '待生成' }}</p>
+              </div>
+              <button @click="deleteItem('projects', item.id)" class="text-xs text-[#ff3b30] hover:underline bg-[#ff3b30]/10 px-3 py-1 rounded-full transition-colors">删除</button>
+            </div>
+          
+            <div class="grid grid-cols-2 gap-3">
+              <input v-model="item.title" class="apple-input col-span-2 md:col-span-1" placeholder="大标题 (Hero Title)" />
+              <input v-model="item.tags" class="apple-input col-span-2 md:col-span-1" placeholder="标签 (如: Python, React)" />
+              <input v-model="item.sort_order" @change="sortContentList('projects')" type="number" class="apple-input col-span-2 md:col-span-1" placeholder="排序值（数字越小越靠前）" />
+              <textarea v-model="item.summary" class="apple-input col-span-2 h-16" placeholder="摘要 / 副标题 (Hero Subtitle)"></textarea>
+            </div>
+          
+            <div class="flex items-center gap-3">
+              <input v-model="item.preview_image_url" class="apple-input flex-1" placeholder="卡片封面图 URL" />
+              <label class="shrink-0 bg-[#f5f5f7] border border-[#d2d2d7] px-4 py-2 rounded-xl text-sm font-medium cursor-pointer hover:bg-[#e5e5ea] text-[#1d1d1f] transition-colors">
+                上传图片
+                <input type="file" class="hidden" accept="image/*" @change="uploadImage($event, item, 'preview_image_url')" />
+              </label>
+            </div>
+          
+            <div class="grid grid-cols-3 gap-2 bg-[#f5f5f7] p-4 rounded-xl border border-[#e5e5ea] mt-2">
+              <p class="col-span-3 text-[10px] font-bold text-[#86868b] uppercase tracking-wider mb-1">详情页参数丝带 (Metrics)</p>
+              <div>
+                <input v-model="item.metric_1_label" class="apple-input text-xs mb-2 !bg-white" placeholder="参数1名称 (例: 性能)" />
+                <input v-model="item.metric_1_value" class="apple-input text-xs !bg-white" placeholder="参数1数值 (例: 99%)" />
+              </div>
+              <div>
+                <input v-model="item.metric_2_label" class="apple-input text-xs mb-2 !bg-white" placeholder="参数2名称" />
+                <input v-model="item.metric_2_value" class="apple-input text-xs !bg-white" placeholder="参数2数值" />
+              </div>
+              <div>
+                <input v-model="item.metric_3_label" class="apple-input text-xs mb-2 !bg-white" placeholder="参数3名称" />
+                <input v-model="item.metric_3_value" class="apple-input text-xs !bg-white" placeholder="参数3数值" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'project-pages'" class="space-y-8">
+          
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm border border-[#0071e3]/20">
+            <h3 class="text-lg font-bold text-[#0071e3] mb-2">新增项目详情页</h3>
+            <p class="text-xs text-[#86868b] mb-4">项目新增后会自动生成默认详情页；你也可以在此手动维护路由与正文内容。</p>
+            <div class="grid grid-cols-2 gap-4">
+              <select v-model="newProjectPage.project_id" @change="syncProjectPageDraft(newProjectPage)" class="apple-input">
+                <option value="">选择关联项目（推荐）</option>
+                <option v-for="project in projectOptions" :key="`new-page-project-${project.id}`" :value="String(project.id)">
+                  #{{ project.id }} · {{ project.title }}
+                </option>
+              </select>
+              <input v-model="newProjectPage.project_id" class="apple-input" placeholder="或手动输入项目 ID（必填）" />
+              <input v-model="newProjectPage.route_slug" class="apple-input" placeholder="路由 Slug（留空自动生成）" />
+              <input v-model="newProjectPage.page_title" class="apple-input col-span-2" placeholder="详情页标题" />
+              <input v-model="newProjectPage.page_subtitle" class="apple-input col-span-2" placeholder="详情页副标题（可选）" />
+              <textarea v-model="newProjectPage.page_content" class="apple-input col-span-2 h-40 font-mono text-xs" placeholder="# 项目背景&#10;支持 Markdown 语法"></textarea>
+              <button @click="createItem('project-pages', newProjectPage)" class="col-span-2 bg-[#1d1d1f] text-white py-2 rounded-xl hover:bg-black transition-colors">
+                + 添加详情页
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-[#fff7ed] border border-[#fdba74] rounded-[1.5rem] px-5 py-4 text-sm text-[#9a3412]">
+            删除此处的详情页会同时删除关联的项目卡片，因为系统会自动为项目补齐详情页。若只想隐藏某个页面，请先修改项目内容或调整路由，而不是直接删除。
+          </div>
+
+          <div v-for="item in lists['project-pages']" :key="item.id" class="bg-white rounded-[2rem] p-8 shadow-sm flex flex-col gap-6 border border-[#e5e5ea] relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#e5e5ea] pb-4">
+              <div>
+                <span class="text-lg font-bold text-[#1d1d1f] tracking-tight">{{ item.page_title || item.project_title || ('未命名详情页 #' + item.id) }}</span>
+                <p class="text-xs text-[#86868b] mt-1 font-mono">Page ID: {{ item.id }} | 关联项目 ID: {{ item.project_id || '未关联' }}</p>
+              </div>
+              <div class="flex items-center gap-3 bg-[#f5f5f7] p-1.5 rounded-full">
+                <a :href="item.detail_route || (item.route_slug ? `/projects/${item.route_slug}` : '#')" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-[#0071e3] hover:bg-white hover:shadow-sm px-4 py-1.5 rounded-full transition-all">
+                  ↗ 预览页面
+                </a>
+                <button @click="deleteItem('project-pages', item.id)" class="text-xs font-medium text-[#ff3b30] hover:bg-white hover:shadow-sm px-4 py-1.5 rounded-full transition-all">
+                  删除项目与详情页
+                </button>
+              </div>
+            </div>
+          
+            <div class="bg-[#fbfbfd] rounded-2xl p-5 border border-[#e5e5ea]/50">
+              <h4 class="apple-label mb-3 flex items-center gap-2">🔗 核心映射 (Routing & Link)</h4>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <select v-model="item.project_id" @change="syncProjectPageDraft(item)" class="apple-input bg-white">
+                    <option value="">-- 选择关联的项目主数据 --</option>
+                    <option v-for="project in projectOptions" :key="`page-project-${item.id}-${project.id}`" :value="String(project.id)">
+                      #{{ project.id }} · {{ project.title }}
+                    </option>
+                  </select>
+                </div>
+                <div>
+                  <input v-model="item.route_slug" class="apple-input bg-white" placeholder="自定义 URL Slug (如: my-awesome-project)" />
+                </div>
+              </div>
+            </div>
+          
+            <div class="bg-[#fbfbfd] rounded-2xl p-5 border border-[#e5e5ea]/50">
+              <div class="flex justify-between items-end mb-3">
+                <h4 class="apple-label mb-0">📝 页面头部独立文案 (Hero Overrides)</h4>
+                <span class="text-[10px] text-[#86868b]">留空则自动继承「项目管理」中的标题与摘要</span>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <input v-model="item.page_title" class="apple-input bg-white" placeholder="详情页专属大标题 (Page Title)" />
+                <input v-model="item.page_subtitle" class="apple-input bg-white" placeholder="详情页专属副标题 (Page Subtitle)" />
+              </div>
+            </div>
+          
+            <div>
+              <div class="flex justify-between items-end mb-3 px-1">
+                <h4 class="apple-label mb-0">📄 核心 Markdown 正文 (Main Content)</h4>
+                <a href="https://markdown.com.cn/basic-syntax/" target="_blank" class="text-[10px] text-[#0071e3] hover:underline">Markdown 语法指南</a>
+              </div>
+              <textarea v-model="item.page_content" class="apple-input h-64 font-mono text-[13px] leading-relaxed resize-y border-[#e5e5ea] focus:border-[#0071e3]" placeholder="在此输入 Markdown 格式的深度复盘、架构设计或项目细节..."></textarea>
+            </div>
+          
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-2">
+              
+              <div class="bg-[#fbfbfd] rounded-2xl p-5 border border-[#e5e5ea]/50">
+                <h4 class="apple-label mb-4 flex items-center justify-between">
+                  <span>📸 图片画廊 (Images)</span>
+                  <span class="text-[10px] text-[#86868b] font-normal lowercase">拖拽可排序</span>
+                </h4>
+                
+                <div class="flex items-center gap-2 mb-4">
+                  <input v-model="item._newImageUrl" class="apple-input text-xs flex-1 bg-white" placeholder="输入 URL..." />
+                  <label class="shrink-0 bg-[#e5e5ea] text-[#1d1d1f] px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:bg-[#d2d2d7] transition-colors">
+                    批量上传
+                    <input type="file" class="hidden" accept="image/*" multiple @change="uploadMultipleMedia($event, item, 'image')" />
+                  </label>
+                  <button @click="addMediaToPage(item, 'image')" class="shrink-0 bg-[#1d1d1f] text-white px-3 py-2 rounded-lg text-xs font-medium hover:bg-black transition-colors">
+                    添加
+                  </button>
+                </div>
+                
+                <div v-if="item.media_images && item.media_images.length > 0" class="grid grid-cols-2 gap-3" @dragover.prevent @drop="handleDrop($event, item, 'image')">
+                  <div v-for="(imgUrl, idx) in item.media_images" :key="`img-${item.id}-${idx}`" class="relative group cursor-move aspect-video rounded-xl overflow-hidden border border-[#e5e5ea]" draggable="true" @dragstart="handleDragStart($event, idx, 'image')" @dragend="handleDragEnd" @dragenter="handleDragEnter($event, idx)" @dragleave="handleDragLeave">
+                    <img :src="imgUrl" class="w-full h-full object-cover" />
+                    <div class="absolute top-2 left-2 bg-black/50 backdrop-blur-md text-white text-[10px] px-2 py-0.5 rounded-md font-mono">{{ idx + 1 }}</div>
+                    <button @click="removeMediaFromPage(item, 'image', imgUrl)" class="absolute top-2 right-2 bg-[#ff3b30]/90 backdrop-blur-md text-white text-[10px] px-2 py-1 rounded-md shadow-sm opacity-0 group-hover:opacity-100 hover:bg-[#ff3b30] transition-all">删除</button>
+                  </div>
+                </div>
+                <p v-else class="text-xs text-[#86868b] italic text-center py-4">暂无图片</p>
+              </div>
+          
+              <div class="bg-[#fbfbfd] rounded-2xl p-5 border border-[#e5e5ea]/50">
+                <h4 class="apple-label mb-4 flex items-center justify-between">
+                  <span>🎬 演示视频 (Videos)</span>
+                  <span class="text-[10px] text-[#86868b] font-normal lowercase">拖拽可排序</span>
+                </h4>
+                
+                <div class="flex items-center gap-2 mb-4">
+                  <input v-model="item._newVideoUrl" class="apple-input text-xs flex-1 bg-white" placeholder="输入 URL..." />
+                  <label class="shrink-0 bg-[#e5e5ea] text-[#1d1d1f] px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:bg-[#d2d2d7] transition-colors">
+                    批量上传
+                    <input type="file" class="hidden" accept="video/*" multiple @change="uploadMultipleMedia($event, item, 'video')" />
+                  </label>
+                  <button @click="addMediaToPage(item, 'video')" class="shrink-0 bg-[#1d1d1f] text-white px-3 py-2 rounded-lg text-xs font-medium hover:bg-black transition-colors">
+                    添加
+                  </button>
+                </div>
+                
+                <div v-if="item.media_videos && item.media_videos.length > 0" class="space-y-2" @dragover.prevent @drop="handleDrop($event, item, 'video')">
+                  <div v-for="(videoUrl, idx) in item.media_videos" :key="`video-${item.id}-${idx}`" class="relative group bg-white p-3 rounded-xl border border-[#e5e5ea] cursor-move flex items-center gap-3 hover:border-[#0071e3]/30 transition-colors" draggable="true" @dragstart="handleDragStart($event, idx, 'video')" @dragend="handleDragEnd" @dragenter="handleDragEnter($event, idx)" @dragleave="handleDragLeave">
+                    <span class="text-[10px] font-mono bg-[#f5f5f7] px-2 py-1 rounded text-[#86868b] shrink-0">#{{ idx + 1 }}</span>
+                    <a :href="videoUrl" target="_blank" class="text-xs text-[#0071e3] hover:underline truncate flex-1">{{ videoUrl }}</a>
+                    <button @click="removeMediaFromPage(item, 'video', videoUrl)" class="text-[#ff3b30] text-[10px] bg-[#ff3b30]/10 px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity shrink-0">删除</button>
+                  </div>
+                </div>
+                <p v-else class="text-xs text-[#86868b] italic text-center py-4">暂无视频</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="['stack', 'knowledge', 'timeline', 'business', 'connect'].includes(activeTab)" class="space-y-8">
+          <div class="bg-white rounded-[2rem] p-8 shadow-sm border border-[#0071e3]/20">
+            <h3 class="text-lg font-bold text-[#0071e3] mb-4">新增记录</h3>
+            <div class="space-y-4">
+              <template v-if="activeTab === 'knowledge'">
+                <input v-model="newItem.tags" class="apple-input" placeholder="蓝色标题（分类，如：技术学习笔记）" />
+                <input v-model="newItem.sort_order" type="number" class="apple-input" placeholder="排序值（数字越小越靠前）" />
+                <input v-model="newItem.title" class="apple-input" placeholder="黑色加粗标题（卡片主标题）" />
+                <textarea v-model="newItem.desc" class="apple-input h-20" placeholder="卡片摘要（卡片默认显示内容）"></textarea>
+                <textarea v-model="newItem.image_url" class="apple-input h-28" placeholder="卡片展开后正文（点击卡片后显示）"></textarea>
+              </template>
+              <template v-else-if="activeTab === 'timeline'">
+                <input v-model="newItem.tags" class="apple-input" placeholder="蓝色标题（时间标签，如：2026）" />
+                <input v-model="newItem.sort_order" type="number" class="apple-input" placeholder="排序值（数字越小越靠前）" />
+                <input v-model="newItem.title" class="apple-input" placeholder="黑色加粗标题（主标题）" />
+                <textarea v-model="newItem.desc" class="apple-input h-20" placeholder="卡片摘要（默认显示）"></textarea>
+                <textarea v-model="newItem.image_url" class="apple-input h-28" placeholder="卡片展开后正文（点击卡片后显示）"></textarea>
+              </template>
+              <template v-else-if="activeTab === 'business'">
+                <input v-model="newItem.tags" class="apple-input" placeholder="英文标签（如：USER EMPATHY）" />
+                <input v-model="newItem.title" class="apple-input" placeholder="主标题（如：拒绝自嗨的交互直觉。）" />
+                <textarea v-model="newItem.desc" class="apple-input h-24" placeholder="正文内容"></textarea>
+              </template>
+              <template v-else-if="activeTab === 'connect'">
+                <input v-model="newItem.title" class="apple-input" placeholder="信息标签（如：Email / 微信 / 说明）" />
+                <textarea v-model="newItem.desc" class="apple-input h-20" placeholder="信息内容（前台邀约交流模块展示内容）"></textarea>
+              </template>
+              <template v-else>
+                <input v-if="activeTab === 'stack'" v-model="newItem.sort_order" type="number" class="apple-input" placeholder="排序值（数字越小越靠前）" />
+                <input v-model="newItem.title" class="apple-input" placeholder="标题 (Title)" />
+                <textarea v-model="newItem.desc" class="apple-input h-20" placeholder="内容详情 (Detail/Points)"></textarea>
+              </template>
+              <div v-if="activeTab === 'stack'">
+                <input v-model="newItem.tags" list="stack-tag-options" class="apple-input" placeholder="标签 (Tags)，用逗号分隔，如：FastAPI, AsyncIO, SSE" />
+                <p class="mt-1 text-[11px] text-[#86868b]">可从建议中选择，或手动添加新标签。</p>
+              </div>
+              
+              <div v-if="activeTab !== 'stack' && activeTab !== 'knowledge' && activeTab !== 'timeline' && activeTab !== 'business' && activeTab !== 'connect'" class="flex items-center gap-3 mt-2">
+                  <input v-model="newItem.image_url" class="apple-input flex-1" placeholder="配图 URL (选填)" />
+                  <label class="shrink-0 bg-[#f5f5f7] border border-[#d2d2d7] text-[#1d1d1f] px-5 py-[0.65rem] rounded-xl text-sm font-medium cursor-pointer hover:bg-[#e5e5ea] transition-colors">
+                    上传配图
+                    <input type="file" class="hidden" accept="image/*" @change="uploadImage($event, newItem, 'image_url')" />
+                  </label>
+              </div>
+
+              <button @click="createItem(activeTab, newItem)" class="w-full bg-[#1d1d1f] text-white py-2 rounded-xl mt-2 hover:bg-black transition-colors">
+                + 添加
+              </button>
+            </div>
+            <datalist v-if="activeTab === 'stack'" id="stack-tag-options">
+              <option v-for="tag in stackTagOptions" :key="`stack-tag-opt-${tag}`" :value="tag"></option>
+            </datalist>
+          </div>
+
+          <div v-for="item in lists[activeTab]" :key="item.id" class="bg-white rounded-2xl p-4 shadow-sm flex flex-col gap-2">
+            <div class="flex justify-between">
+              <input v-model="item.title" class="apple-input font-bold !bg-transparent !px-1" />
+              <button @click="deleteItem(activeTab, item.id)" class="text-[#ff3b30] text-xs px-2">删除</button>
+            </div>
+            <input v-if="activeTab === 'knowledge'" v-model="item.tags" class="apple-input text-xs" placeholder="蓝色标题（分类）" />
+            <input v-if="activeTab === 'knowledge'" v-model="item.sort_order" @change="sortContentList('knowledge')" type="number" class="apple-input text-xs" placeholder="排序值（数字越小越靠前）" />
+            <input v-if="activeTab === 'business'" v-model="item.tags" class="apple-input text-xs" placeholder="英文标签（如：BUSINESS ROI）" />
+            <textarea v-model="item.desc" class="apple-input h-16 text-xs" :placeholder="activeTab === 'knowledge' || activeTab === 'timeline' ? '卡片摘要' : activeTab === 'business' ? '正文内容' : activeTab === 'connect' ? '联系信息内容' : ''"></textarea>
+            <textarea v-if="activeTab === 'knowledge'" v-model="item.image_url" class="apple-input h-24 text-xs" placeholder="卡片展开后正文"></textarea>
+            <input v-if="activeTab === 'timeline'" v-model="item.tags" class="apple-input text-xs" placeholder="蓝色标题（时间标签）" />
+            <input v-if="activeTab === 'timeline'" v-model="item.sort_order" @change="sortTimelineItems" type="number" class="apple-input text-xs" placeholder="排序值（数字越小越靠前）" />
+            <textarea v-if="activeTab === 'timeline'" v-model="item.image_url" class="apple-input h-24 text-xs" placeholder="卡片展开后正文"></textarea>
+            <input v-if="activeTab === 'stack'" v-model="item.sort_order" @change="sortContentList('stack')" type="number" class="apple-input text-xs" placeholder="排序值（数字越小越靠前）" />
+            <input v-if="activeTab === 'stack'" v-model="item.tags" list="stack-tag-options" class="apple-input text-xs" placeholder="标签 (逗号分隔)" />
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'leads'" class="space-y-4">
+          <div v-for="lead in lists.leads" :key="lead.id" class="bg-white rounded-[2rem] p-6 shadow-sm border-l-4 border-[#0071e3]">
+            <div class="flex justify-between items-start mb-2">
+              <div>
+                <p class="font-bold text-[#1d1d1f]">{{ lead.name }}</p>
+                <p class="text-xs text-[#0071e3]">{{ lead.email }}</p>
+              </div>
+              <button @click="deleteItem('leads', lead.id)" class="text-xs text-[#ff3b30] bg-[#ff3b30]/10 px-3 py-1 rounded-full">删除</button>
+            </div>
+            <p class="text-[#424245] mt-3 whitespace-pre-wrap">{{ lead.message }}</p>
+            <p class="text-[10px] text-[#86868b] mt-4">{{ new Date(lead.created_at).toLocaleString() }}</p>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'security'" class="bg-white rounded-[2rem] p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)] space-y-6">
+          <div class="max-w-2xl space-y-5">
+            <div>
+              <h3 class="text-lg font-bold text-[#1d1d1f]">修改后台密码</h3>
+              <p class="text-sm text-[#86868b] mt-2">
+                新密码会写入数据库 `admins` 表，并用于后续后台登录校验。
+              </p>
+            </div>
+
+            <div>
+              <label class="apple-label">当前密码</label>
+              <input v-model="passwordForm.current_password" type="password" autocomplete="current-password" class="apple-input" placeholder="请输入当前密码" />
+            </div>
+
+            <div>
+              <label class="apple-label">新密码</label>
+              <input v-model="passwordForm.new_password" type="password" autocomplete="new-password" class="apple-input" placeholder="至少 8 位" />
+            </div>
+
+            <div>
+              <label class="apple-label">确认新密码</label>
+              <input v-model="passwordForm.confirm_password" type="password" autocomplete="new-password" class="apple-input" placeholder="再次输入新密码" />
+            </div>
+
+            <div class="rounded-2xl bg-[#f5f5f7] px-5 py-4 text-sm text-[#6e6e73]">
+              修改成功后会自动退出当前后台，请用新密码重新登录。
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const { createApp, reactive, ref, onMounted, computed } = Vue;
+    const heroDefaults = Object.freeze({
+      nav_brand: '',
+      heading: '',
+      subtitle: '',
+      intro_line_1: '',
+      intro_line_2: '',
+      avatar_text: 'H',
+      avatar_image_url: '',
+      avatar_image_alt: '',
+      quote_text: ''
+    });
+    const resumeDefaults = Object.freeze({
+      name: '',
+      title: '',
+      email: '',
+      location: '',
+      availability: '',
+      intent_title: '',
+      intent_season: '',
+      intent_summary: '',
+      intent_details: '',
+      profile_title: '',
+      profile_details: '',
+      edu_school: '',
+      edu_time: '',
+      edu_title: '',
+      edu_details: '',
+      skill_core: '',
+      skill_ai: ''
+    });
+    const blocksDefaults = Object.freeze({
+      code_title: '',
+      code_desc: '',
+      code_snippet: '',
+      manifesto_line1: '',
+      manifesto_line2: '',
+      manifesto_highlight: '',
+      manifesto_body: ''
+    });
+    const resolveApiUrl = (base, path) => {
+      const rawPath = typeof path === 'string' ? path.trim() : '';
+      if (!rawPath) return '';
+      if (/^https?:\/\//i.test(rawPath)) return rawPath;
+
+      const normalizedPath = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath;
+      const normalizedBase = typeof base === 'string' ? base.trim() : '';
+      if (!normalizedBase) {
+        return rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+      }
+
+      try {
+        const baseUrl = normalizedBase.endsWith('/') ? normalizedBase : `${normalizedBase}/`;
+        return new URL(normalizedPath, baseUrl).toString();
+      } catch (_) {
+        return rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+      }
+    };
+    const getApiBaseOverride = () => {
+      if (typeof window === 'undefined') return '';
+
+      const searchParams = new URLSearchParams(window.location.search || '');
+      const queryValue = String(searchParams.get('apiBase') || '').trim();
+      const windowValue = String(window.__PORTFOLIO_API_BASE__ || '').trim();
+      const metaValue = String(
+        document.querySelector('meta[name="api-base"]')?.getAttribute('content') || ''
+      ).trim();
+      let storageValue = '';
+
+      try {
+        storageValue = String(window.localStorage?.getItem('portfolio.apiBase') || '').trim();
+      } catch (_) {
+        storageValue = '';
+      }
+
+      const normalizeBase = (value) => {
+        if (!value) return '';
+        try {
+          const parsed = new URL(value, window.location.href);
+          return parsed.href.replace(/\/+$/, '');
+        } catch (_) {
+          return '';
+        }
+      };
+
+      const queryBase = normalizeBase(queryValue);
+      if (queryBase) {
+        try {
+          window.localStorage?.setItem('portfolio.apiBase', queryBase);
+        } catch (_) {}
+        return queryBase;
+      }
+
+      for (const candidate of [windowValue, metaValue, storageValue]) {
+        const normalized = normalizeBase(candidate);
+        if (normalized) return normalized;
+      }
+
+      return '';
+    };
+    const buildApiRequestCandidates = (url) => {
+      const rawUrl = typeof url === 'string' ? url.trim() : '';
+      if (!rawUrl) return [];
+      if (/^https?:\/\//i.test(rawUrl)) return [rawUrl];
+
+      const normalizedPath = rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`;
+      const candidates = [];
+      const seen = new Set();
+      const addCandidate = (base) => {
+        const resolved = resolveApiUrl(base, normalizedPath);
+        if (!resolved || seen.has(resolved)) return;
+        seen.add(resolved);
+        candidates.push(resolved);
+      };
+
+      if (typeof window !== 'undefined') {
+        const overrideBase = getApiBaseOverride();
+        if (overrideBase) addCandidate(overrideBase);
+
+        const { protocol, origin, hostname, port } = window.location;
+        if (origin && origin !== 'null') {
+          addCandidate(origin);
+        }
+
+        const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+        const devPorts = new Set(['3000', '4173', '5173', '5500', '5501', '8080', '8081']);
+        if (protocol === 'file:' || isLocalHost || devPorts.has(String(port || ''))) {
+          if (hostname === '127.0.0.1') {
+            addCandidate('http://127.0.0.1:8000');
+            addCandidate('http://localhost:8000');
+          } else {
+            addCandidate('http://localhost:8000');
+            addCandidate('http://127.0.0.1:8000');
+          }
+        }
+      }
+
+      if (candidates.length === 0) addCandidate('');
+      return candidates;
+    };
+    const requestApi = async (url, options = {}) => {
+      const candidates = buildApiRequestCandidates(url);
+      let lastNetworkError = null;
+      let lastResponse = null;
+
+      for (let index = 0; index < candidates.length; index += 1) {
+        const candidate = candidates[index];
+        try {
+          const res = await fetch(candidate, options);
+          if (res.ok) return res;
+
+          lastResponse = res;
+          const canFallback = index < candidates.length - 1;
+          if (canFallback && (res.status === 404 || res.status === 405)) {
+            continue;
+          }
+          return res;
+        } catch (err) {
+          lastNetworkError = err instanceof Error ? err : new Error(String(err || 'request_failed'));
+        }
+      }
+
+      if (lastResponse) return lastResponse;
+      throw lastNetworkError || new Error(`Failed to request ${String(url || '')}`);
+    };
+    const looksLikeJwt = (value) => {
+      const raw = String(value || '').trim();
+      return /^[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+$/.test(raw);
+    };
+    const readStoredAdminToken = () => {
+      let raw = '';
+      try {
+        raw = String(localStorage.getItem('admin_token') || '').trim();
+      } catch (_) {
+        return '';
+      }
+
+      if (!raw) return '';
+      if (looksLikeJwt(raw)) return raw;
+
+      try {
+        localStorage.removeItem('admin_token');
+      } catch (_) {}
+      return '';
+    };
+
+    createApp({
+      setup() {
+        const token = ref(readStoredAdminToken());
+        const debugMode = ref(new URLSearchParams(window.location.search).get('debug') === '1');
+        const debugMessages = ref([]);
+        const loginForm = reactive({ username: 'admin', password: '' });
+        const loginStatus = ref('');
+        const loginSuccess = ref(false);
+        const loginDebug = ref('');
+        const actionStatus = ref('');
+        
+        const tabs = [
+          { id: 'hero', name: '主视觉与基础 (Hero)' },
+          { id: 'resume', name: '简历管理 (Resume)' },
+          { id: 'blocks', name: '全局文案 (Page Blocks)' },
+          { id: 'stack', name: '技术栈 (Tech Stack)' },
+          { id: 'projects', name: '项目管理 (Projects)' },
+          { id: 'project-pages', name: '项目详情页管理 (Project Pages)' },
+          { id: 'knowledge', name: 'AIGC 笔记 (Knowledge)' },
+          { id: 'timeline', name: '时空脉络 (Timeline)' },
+          { id: 'business', name: '商业洞察与软实力 (Business)' },
+          { id: 'connect', name: '邀约交流 (Connect)' },
+          { id: 'security', name: '账号安全 (Security)' },
+          { id: 'leads', name: '收到留言 (Leads)' }
+        ];
+        const activeTab = ref('hero');
+        const currentTabName = computed(() => tabs.find(t => t.id === activeTab.value)?.name || '');
+        const primaryActionLabel = computed(() => activeTab.value === 'security' ? '修改密码' : '保存修改 (Save)');
+
+        // 数据模型
+        const heroForm = reactive({ ...heroDefaults });
+        const resumeForm = reactive({ ...resumeDefaults });
+        const blocksForm = reactive({ ...blocksDefaults });
+        const passwordForm = reactive({
+          current_password: '',
+          new_password: '',
+          confirm_password: ''
+        });
+        const newProject = reactive({
+          title: '',
+          tags: '',
+          summary: '',
+          sort_order: '',
+          page_content: '',
+          preview_image_url: '',
+          metric_1_label: '',
+          metric_1_value: '',
+          metric_2_label: '',
+          metric_2_value: '',
+          metric_3_label: '',
+          metric_3_value: ''
+        });
+        const newProjectPage = reactive({
+          project_id: '',
+          route_slug: '',
+          page_title: '',
+          page_subtitle: '',
+          page_content: ''
+        });
+        const newResumeProject = reactive({
+          title: '',
+          summary: '',
+          sort_order: '',
+          tags: '',
+          route_slug: '',
+          preview_image_url: ''
+        });
+        const newResumePractice = reactive({
+          title: '',
+          desc: '',
+          image_url: '',
+          sort_order: ''
+        });
+        const newItem = reactive({
+          title: '',
+          desc: '',
+          image_url: '',
+          tags: '',
+          sort_order: ''
+        });
+        const lists = reactive({
+          stack: [], projects: [], 'project-pages': [], knowledge: [], timeline: [], business: [], connect: [], leads: []
+        });
+        const stackTagOptions = computed(() => {
+          const tags = new Set();
+          const items = Array.isArray(lists.stack) ? lists.stack : [];
+          for (const item of items) {
+            const raw = String(item?.tags || '').split(',');
+            for (const token of raw) {
+              const cleaned = token.trim();
+              if (cleaned) tags.add(cleaned);
+            }
+          }
+          return Array.from(tags).sort((a, b) => a.localeCompare(b, 'zh-CN'));
+        });
+        const projectOptions = computed(() => {
+          const items = Array.isArray(lists.projects) ? lists.projects : [];
+          return items
+            .map(item => {
+              const parsedId = Number.parseInt(String(item?.id ?? '').trim(), 10);
+              if (!Number.isFinite(parsedId) || parsedId <= 0) return null;
+              return {
+                id: parsedId,
+                title: String(item?.title || '').trim() || '未命名项目'
+              };
+            })
+            .filter(Boolean);
+        });
+
+        // 统一鉴权请求
+        const fetchAPI = async (url, options = {}) => {
+          const headers = {
+            'Authorization': `Bearer ${token.value}`,
+            ...(options.headers || {})
+          };
+          const requestOptions = { ...options, headers };
+          const method = String(requestOptions.method || 'GET').toUpperCase();
+          if (method === 'GET' && !('cache' in requestOptions)) {
+            requestOptions.cache = 'no-store';
+          }
+          const res = await requestApi(url, requestOptions);
+          if (res.status === 401) {
+            logout();
+            throw new Error('Unauthorized');
+          }
+          return res;
+        };
+
+        const getErrorMessage = async (res, fallback = '请求失败') => {
+          try {
+            const json = await res.clone().json();
+            if (json && typeof json.detail === 'string' && json.detail.trim()) return json.detail.trim();
+            if (json && typeof json.message === 'string' && json.message.trim()) return json.message.trim();
+          } catch (_) {}
+
+          try {
+            const text = (await res.clone().text()).trim();
+            if (text) return text;
+          } catch (_) {}
+
+          return fallback;
+        };
+
+        const safeFetchJson = async (url, fallback = '加载失败') => {
+          try {
+            const res = await fetchAPI(url);
+            if (!res.ok) {
+              return {
+                ok: false,
+                status: res.status,
+                error: await getErrorMessage(res, `${fallback} (${res.status})`)
+              };
+            }
+            return { ok: true, status: res.status, data: await res.json() };
+          } catch (e) {
+            return { ok: false, status: 0, error: e?.message || '网络错误' };
+          }
+        };
+
+        const resetObject = (target, nextValue = {}) => {
+          Object.keys(target).forEach(key => delete target[key]);
+          Object.assign(target, nextValue || {});
+        };
+
+        const mergeDefaults = (defaults, nextValue = {}) => ({
+          ...defaults,
+          ...((nextValue && typeof nextValue === 'object') ? nextValue : {})
+        });
+
+        const describePayload = (data) => {
+          if (Array.isArray(data)) {
+            return `${data.length} item(s)`;
+          }
+          if (data && typeof data === 'object') {
+            return `${Object.keys(data).length} field(s)`;
+          }
+          if (data === null || data === undefined || data === '') {
+            return 'empty';
+          }
+          return typeof data;
+        };
+
+        const buildDebugLine = (label, result) => {
+          if (!result || typeof result !== 'object') {
+            return `${label}: invalid result`;
+          }
+          if (result.ok) {
+            return `${label}: ${result.status} (${describePayload(result.data)})`;
+          }
+          return `${label}: ${result.status || 'network'} ${result.error || 'unknown error'}`;
+        };
+
+        const parseProjectId = (value) => {
+          const parsed = Number.parseInt(String(value ?? '').trim(), 10);
+          if (!Number.isFinite(parsed) || parsed <= 0) return null;
+          return parsed;
+        };
+
+        const normalizeSortOrder = (value, fallback = 0) => {
+          const parsed = Number.parseInt(String(value ?? '').trim(), 10);
+          return Number.isFinite(parsed) ? parsed : fallback;
+        };
+
+        const sortContentList = (listName) => {
+          const items = lists[listName];
+          if (!Array.isArray(items)) return;
+          items.sort((a, b) => {
+            const orderA = normalizeSortOrder(a?.sort_order, 0);
+            const orderB = normalizeSortOrder(b?.sort_order, 0);
+            if (orderA !== orderB) return orderA - orderB;
+
+            const idA = Number.parseInt(String(a?.id ?? 0).trim(), 10);
+            const idB = Number.parseInt(String(b?.id ?? 0).trim(), 10);
+            if (Number.isFinite(idA) && Number.isFinite(idB) && idA !== idB) {
+              return idB - idA;
+            }
+            return String(a?.title || '').localeCompare(String(b?.title || ''), 'zh-CN');
+          });
+        };
+
+        const sortTimelineItems = () => sortContentList('timeline');
+
+        const findProjectById = (value) => {
+          const projectId = parseProjectId(value);
+          if (!projectId) return null;
+          const items = Array.isArray(lists.projects) ? lists.projects : [];
+          return items.find(item => parseProjectId(item?.id) === projectId) || null;
+        };
+
+        const slugifyText = (rawText) => {
+          const text = String(rawText || '')
+            .normalize('NFKD')
+            .replace(/[^\w\s-]/g, ' ')
+            .trim()
+            .toLowerCase()
+            .replace(/[\s_]+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-+|-+$/g, '');
+          return text;
+        };
+
+        const syncProjectPageDraft = (targetObj) => {
+          if (!targetObj || typeof targetObj !== 'object') return;
+          const project = findProjectById(targetObj.project_id);
+          if (!project) return;
+
+          const projectId = parseProjectId(project.id);
+          if (projectId) {
+            targetObj.project_id = String(projectId);
+          }
+          if (!String(targetObj.page_title || '').trim()) {
+            targetObj.page_title = String(project.title || '').trim();
+          }
+          if (!String(targetObj.page_subtitle || '').trim()) {
+            targetObj.page_subtitle = String(project.summary || '').trim();
+          }
+          if (!String(targetObj.page_content || '').trim()) {
+            targetObj.page_content = String(project.page_content || '').trim();
+          }
+          if (!String(targetObj.route_slug || '').trim()) {
+            const routeFromProject = String(project.route_slug || '').trim();
+            if (routeFromProject) {
+              targetObj.route_slug = routeFromProject;
+            } else {
+              const slug = slugifyText(project.title || '');
+              if (slug) {
+                targetObj.route_slug = slug;
+              } else if (projectId) {
+                targetObj.route_slug = `project-${projectId}`;
+              }
+            }
+          }
+        };
+
+        const projectPreviewHref = (project) => {
+          const routeSlug = String(project?.route_slug || '').trim();
+          if (routeSlug) {
+            return `/project.html?slug=${encodeURIComponent(routeSlug)}`;
+          }
+
+          const detailRoute = String(project?.detail_route || '').trim();
+          if (detailRoute) {
+            const matched = detailRoute.match(/\/projects\/([^/?#]+)/i);
+            if (matched && matched[1]) {
+              return `/project.html?slug=${encodeURIComponent(matched[1])}`;
+            }
+            return detailRoute;
+          }
+
+          const projectId = parseProjectId(project?.id);
+          if (projectId) {
+            return `/project.html?id=${projectId}`;
+          }
+
+          return '#';
+        };
+
+        const login = async () => {
+          loginStatus.value = '正在登录...';
+          loginSuccess.value = false;
+          loginDebug.value = '';
+          
+          console.log('[Login] 开始登录流程');
+          console.log('[Login] 用户名', loginForm.username);
+          
+          try {
+            const requestBody = JSON.stringify(loginForm);
+            console.log('[Login] 请求体', requestBody);
+            
+            const res = await requestApi('/api/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: requestBody
+            });
+            
+            console.log('[Login] 响应状态', res.status);
+            
+            if (!res.ok) {
+              const errorMsg = await getErrorMessage(res, '登录失败，请检查密码');
+              console.error('[Login] 登录失败:', errorMsg);
+              loginStatus.value = errorMsg;
+              loginDebug.value = `状态码: ${res.status}\n错误: ${errorMsg}`;
+              return;
+            }
+            
+            const data = await res.json();
+            console.log('[Login] 登录成功，收到数据', data);
+            
+            if (!data.access_token) {
+              console.error('[Login] 响应中没有 access_token');
+              loginStatus.value = '登录响应格式错误';
+              loginDebug.value = JSON.stringify(data, null, 2);
+              return;
+            }
+            
+            token.value = data.access_token;
+            localStorage.setItem('admin_token', token.value);
+            console.log('[Login] Token 已保存到 localStorage');
+            
+            loginStatus.value = '登录成功！正在加载数据...';
+            loginSuccess.value = true;
+            
+            await loadData();
+            
+            console.log('[Login] 登录流程完成');
+          } catch (e) {
+            console.error('[Login] 登录异常:', e);
+            loginStatus.value = `登录异常: ${e.message}`;
+            loginDebug.value = `异常: ${e.name}\n信息: ${e.message}`;
+          }
+        };
+
+        const logout = () => {
+          token.value = '';
+          localStorage.removeItem('admin_token');
+        };
+
+        // 图片上传引擎
+        const uploadImage = async (event, targetObj, targetField) => {
+          const file = event.target.files[0];
+          if (!file) return;
+          const formData = new FormData();
+          formData.append('file', file);
+          actionStatus.value = '正在上传图片...';
+          
+          try {
+            const res = await fetchAPI('/api/admin/upload', {
+              method: 'POST',
+              body: formData
+            });
+            if (!res.ok) throw new Error(await getErrorMessage(res, '上传失败'));
+            const data = await res.json();
+            targetObj[targetField] = data.url; // 赋值给目标属性
+            actionStatus.value = '图片上传成功!';
+            setTimeout(() => actionStatus.value='', 2000);
+          } catch (e) {
+            actionStatus.value = `图片上传失败: ${e.message || '未知错误'}`;
+          } finally {
+            event.target.value = '';
+          }
+        };
+
+        // 为项目详情页上传媒体（图片或视频）
+        const uploadMediaForPage = async (event, pageItem, mediaType) => {
+          const file = event.target.files[0];
+          if (!file) return;
+          
+          const formData = new FormData();
+          formData.append('file', file);
+          actionStatus.value = `正在上传${mediaType === 'video' ? '视频' : '图片'}...`;
+          
+          try {
+            const res = await fetchAPI('/api/admin/upload', {
+              method: 'POST',
+              body: formData
+            });
+            if (!res.ok) throw new Error(await getErrorMessage(res, '上传失败'));
+            const data = await res.json();
+            
+            // 将上传的URL填充到临时输入框
+            if (mediaType === 'image') {
+              pageItem._newImageUrl = data.url;
+            } else if (mediaType === 'video') {
+              pageItem._newVideoUrl = data.url;
+            }
+            
+            actionStatus.value = `${mediaType === 'video' ? '视频' : '图片'}上传成功！点击“添加”按钮保存`;
+            setTimeout(() => actionStatus.value='', 3000);
+          } catch (e) {
+            actionStatus.value = `上传失败: ${e.message || '未知错误'}`;
+          } finally {
+            event.target.value = '';
+          }
+        };
+
+        // 添加媒体到项目详情页
+        const addMediaToPage = async (pageItem, mediaType) => {
+          const url = mediaType === 'image' ? pageItem._newImageUrl : pageItem._newVideoUrl;
+          if (!url || !url.trim()) {
+            actionStatus.value = '请先输入或上传媒体URL';
+            return;
+          }
+
+          actionStatus.value = '正在添加...';
+          
+          try {
+            const res = await fetchAPI(`/api/admin/project-pages/${pageItem.id}/media`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                type: mediaType,
+                url: url.trim()
+              })
+            });
+            
+            if (!res.ok) throw new Error(await getErrorMessage(res, '添加失败'));
+            const updatedPage = await res.json();
+            
+            // 更新本地数据
+            if (mediaType === 'image') {
+              pageItem.media_images = updatedPage.media_images || [];
+              pageItem._newImageUrl = '';
+            } else if (mediaType === 'video') {
+              pageItem.media_videos = updatedPage.media_videos || [];
+              pageItem._newVideoUrl = '';
+            }
+            
+            actionStatus.value = `${mediaType === 'video' ? '视频' : '图片'}添加成功`;
+            setTimeout(() => actionStatus.value='', 2000);
+          } catch (e) {
+            actionStatus.value = `添加失败: ${e.message || '未知错误'}`;
+          }
+        };
+
+        // 从项目详情页删除媒体
+        const removeMediaFromPage = async (pageItem, mediaType, url) => {
+          if (!confirm(`确定删除这个${mediaType === 'video' ? '视频' : '图片'}吗？`)) return;
+          
+          actionStatus.value = '正在删除...';
+          
+          try {
+            const res = await fetchAPI(`/api/admin/project-pages/${pageItem.id}/media`, {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                type: mediaType,
+                url: url
+              })
+            });
+            
+            if (!res.ok) throw new Error(await getErrorMessage(res, '删除失败'));
+            const updatedPage = await res.json();
+            
+            // 更新本地数据
+            if (mediaType === 'image') {
+              pageItem.media_images = updatedPage.media_images || [];
+            } else if (mediaType === 'video') {
+              pageItem.media_videos = updatedPage.media_videos || [];
+            }
+            
+            actionStatus.value = `🗑️ ${mediaType === 'video' ? '视频' : '图片'}删除成功`;
+            setTimeout(() => actionStatus.value='', 2000);
+          } catch (e) {
+            actionStatus.value = `删除失败: ${e.message || '未知错误'}`;
+          }
+        };
+
+        // 获取数据
+        const loadData = async () => {
+          if(!token.value) return;
+          actionStatus.value = '正在加载后台数据...';
+
+          const failedModules = [];
+          const diagnostics = [];
+
+          const [
+            heroResp,
+            blocksResp,
+            stackResp,
+            projectPagesResp,
+            knowledgeResp,
+            businessResp,
+            connectResp,
+            leadsResp
+          ] = await Promise.all([
+            safeFetchJson('/api/admin/hero'),
+            safeFetchJson('/api/admin/blocks'),
+            safeFetchJson('/api/admin/stack'),
+            safeFetchJson('/api/admin/project-pages'),
+            safeFetchJson('/api/admin/knowledge'),
+            safeFetchJson('/api/admin/business'),
+            safeFetchJson('/api/admin/connect'),
+            safeFetchJson('/api/admin/leads')
+          ]);
+          diagnostics.push(buildDebugLine('hero', heroResp));
+          diagnostics.push(buildDebugLine('blocks', blocksResp));
+          diagnostics.push(buildDebugLine('stack', stackResp));
+          diagnostics.push(buildDebugLine('project-pages', projectPagesResp));
+          diagnostics.push(buildDebugLine('knowledge', knowledgeResp));
+          diagnostics.push(buildDebugLine('business', businessResp));
+          diagnostics.push(buildDebugLine('connect', connectResp));
+          diagnostics.push(buildDebugLine('leads', leadsResp));
+
+          if (heroResp.ok) {
+            resetObject(heroForm, mergeDefaults(heroDefaults, heroResp.data));
+          } else {
+            failedModules.push('hero');
+          }
+
+          if (blocksResp.ok) {
+            resetObject(blocksForm, mergeDefaults(blocksDefaults, blocksResp.data));
+          } else {
+            failedModules.push('blocks');
+          }
+
+          if (stackResp.ok) {
+            lists.stack = Array.isArray(stackResp.data) ? stackResp.data : [];
+            sortContentList('stack');
+          } else {
+            failedModules.push('stack');
+          }
+
+          if (projectPagesResp.ok) {
+            lists['project-pages'] = Array.isArray(projectPagesResp.data) ? projectPagesResp.data : [];
+          } else {
+            failedModules.push('project-pages');
+          }
+
+          if (knowledgeResp.ok) {
+            lists.knowledge = Array.isArray(knowledgeResp.data) ? knowledgeResp.data : [];
+            sortContentList('knowledge');
+          } else {
+            failedModules.push('knowledge');
+          }
+
+          if (businessResp.ok) {
+            lists.business = Array.isArray(businessResp.data) ? businessResp.data : [];
+          } else {
+            failedModules.push('business');
+          }
+
+          if (connectResp.ok) {
+            lists.connect = Array.isArray(connectResp.data) ? connectResp.data : [];
+          } else {
+            failedModules.push('connect');
+          }
+
+          if (leadsResp.ok) {
+            lists.leads = Array.isArray(leadsResp.data) ? leadsResp.data : [];
+          } else {
+            failedModules.push('leads');
+          }
+
+          const fullResp = await safeFetchJson('/api/admin/resume/full');
+          diagnostics.push(buildDebugLine('resume/full', fullResp));
+          if (fullResp.ok) {
+            const fullData = fullResp.data || {};
+            resetObject(resumeForm, mergeDefaults(resumeDefaults, fullData.resume));
+            lists.projects = Array.isArray(fullData.projects) ? fullData.projects : [];
+            sortContentList('projects');
+            if (Array.isArray(fullData.practices)) {
+              lists.timeline = fullData.practices;
+            } else if (Array.isArray(fullData.timeline)) {
+              lists.timeline = fullData.timeline;
+            } else {
+              lists.timeline = [];
+            }
+            sortTimelineItems();
+          } else if (fullResp.status === 404) {
+            const [resumeResp, projectsResp, timelineResp] = await Promise.all([
+              safeFetchJson('/api/admin/resume'),
+              safeFetchJson('/api/admin/projects'),
+              safeFetchJson('/api/admin/timeline')
+            ]);
+            diagnostics.push(buildDebugLine('resume', resumeResp));
+            diagnostics.push(buildDebugLine('projects', projectsResp));
+            diagnostics.push(buildDebugLine('timeline', timelineResp));
+
+            if (resumeResp.ok) {
+              resetObject(resumeForm, mergeDefaults(resumeDefaults, resumeResp.data));
+            } else {
+              failedModules.push('resume');
+            }
+
+            if (projectsResp.ok) {
+              lists.projects = Array.isArray(projectsResp.data) ? projectsResp.data : [];
+              sortContentList('projects');
+            } else {
+              failedModules.push('projects');
+            }
+
+            if (timelineResp.ok) {
+              lists.timeline = Array.isArray(timelineResp.data) ? timelineResp.data : [];
+              sortTimelineItems();
+            } else {
+              failedModules.push('timeline');
+            }
+          } else {
+            failedModules.push('resume');
+          }
+
+          debugMessages.value = diagnostics;
+
+          const uniqFailed = Array.from(new Set(failedModules));
+          if (uniqFailed.length === 0) {
+            actionStatus.value = '后台数据已同步';
+          } else {
+            actionStatus.value = `部分模块加载失败: ${uniqFailed.join(', ')}`;
+          }
+
+          setTimeout(() => actionStatus.value = '', 2500);
+        };
+
+        // 保存当前 Tab 数据
+        const saveCurrentTab = async () => {
+          actionStatus.value = '保存中...';
+
+          if (activeTab.value === 'security') {
+            const currentPassword = String(passwordForm.current_password || '').trim();
+            const newPassword = String(passwordForm.new_password || '').trim();
+            const confirmPassword = String(passwordForm.confirm_password || '').trim();
+
+            if (!currentPassword || !newPassword || !confirmPassword) {
+              actionStatus.value = '请完整填写当前密码、新密码和确认密码';
+              setTimeout(() => actionStatus.value='', 3000);
+              return;
+            }
+
+            if (newPassword.length < 8) {
+              actionStatus.value = '新密码至少需要 8 位';
+              setTimeout(() => actionStatus.value='', 3000);
+              return;
+            }
+
+            if (newPassword !== confirmPassword) {
+              actionStatus.value = '两次输入的新密码不一致';
+              setTimeout(() => actionStatus.value='', 3000);
+              return;
+            }
+
+            try {
+              const res = await fetchAPI('/api/admin/password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  current_password: currentPassword,
+                  new_password: newPassword
+                })
+              });
+
+              if (!res.ok) {
+                throw new Error(await getErrorMessage(res, '密码修改失败'));
+              }
+
+              passwordForm.current_password = '';
+              passwordForm.new_password = '';
+              passwordForm.confirm_password = '';
+              loginForm.password = '';
+              loginStatus.value = '密码修改成功，请使用新密码重新登录';
+              loginSuccess.value = true;
+              logout();
+              return;
+            } catch (e) {
+              actionStatus.value = `密码修改失败: ${e.message || '网络错误'}`;
+              setTimeout(() => actionStatus.value='', 3000);
+              return;
+            }
+          }
+
+          if (activeTab.value === 'resume' || activeTab.value === 'timeline') {
+            sortContentList('projects');
+            sortTimelineItems();
+          }
+          if (activeTab.value === 'stack' || activeTab.value === 'knowledge' || activeTab.value === 'projects') {
+            sortContentList(activeTab.value);
+          }
+
+          if (activeTab.value === 'resume') {
+            const resumePayload = {
+              resume: { ...resumeForm },
+              projects: Array.isArray(lists.projects) ? lists.projects.map(item => ({ ...item })) : [],
+              practices: Array.isArray(lists.timeline) ? lists.timeline.map(item => ({ ...item })) : []
+            };
+            try {
+              const fullRes = await fetchAPI('/api/admin/resume/full', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(resumePayload)
+              });
+
+              if (fullRes.ok) {
+                actionStatus.value = '保存成功';
+                setTimeout(() => actionStatus.value='', 3000);
+                return;
+              }
+
+              if (fullRes.status !== 404) {
+                throw new Error(await getErrorMessage(fullRes, '保存失败'));
+              }
+
+              const fallbackResponses = await Promise.all([
+                fetchAPI('/api/admin/resume', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(resumePayload.resume)
+                }),
+                fetchAPI('/api/admin/projects/batch', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(resumePayload.projects)
+                }),
+                fetchAPI('/api/admin/timeline/batch', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(resumePayload.practices)
+                })
+              ]);
+
+              for (const res of fallbackResponses) {
+                if (!res.ok) {
+                  throw new Error(await getErrorMessage(res, '保存失败'));
+                }
+              }
+
+              actionStatus.value = '保存成功';
+            } catch(e) {
+              actionStatus.value = `保存失败: ${e.message || '网络错误'}`;
+            }
+            setTimeout(() => actionStatus.value='', 3000);
+            return;
+          }
+
+          let endpoint = `/api/admin/${activeTab.value}`;
+          let payload = {};
+          
+          if(activeTab.value === 'hero') payload = heroForm;
+          else if(activeTab.value === 'blocks') payload = blocksForm;
+          else if(lists[activeTab.value]) {
+            // 保存列表全部修改
+            payload = lists[activeTab.value];
+            endpoint = `/api/admin/${activeTab.value}/batch`;
+          }
+
+          try {
+            const res = await fetchAPI(endpoint, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              throw new Error(await getErrorMessage(res, '保存失败'));
+            }
+            actionStatus.value = '保存成功';
+          } catch(e) {
+            actionStatus.value = `保存失败: ${e.message || '网络错误'}`;
+          }
+          setTimeout(() => actionStatus.value='', 3000);
+        };
+
+        // 列表新增与删除
+        const createItem = async (listName, itemData) => {
+          try {
+            const payload = { ...(itemData || {}) };
+            const res = await fetchAPI(`/api/admin/${listName}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              throw new Error(await getErrorMessage(res, '添加失败'));
+            }
+            let data = await res.json();
+
+            if (listName === 'projects' && !parseProjectId(data?.id)) {
+              const latestProjectsResp = await safeFetchJson('/api/admin/projects', '项目列表刷新失败');
+              if (latestProjectsResp.ok && Array.isArray(latestProjectsResp.data)) {
+                const expectedTitle = String(payload.title || '').trim();
+                const expectedSummary = String(payload.summary || '').trim();
+                const matched = latestProjectsResp.data.find(project => {
+                  const projectId = parseProjectId(project?.id);
+                  if (!projectId) return false;
+                  const projectTitle = String(project?.title || '').trim();
+                  const projectSummary = String(project?.summary || '').trim();
+                  if (expectedTitle && projectTitle !== expectedTitle) return false;
+                  if (expectedSummary && projectSummary !== expectedSummary) return false;
+                  return true;
+                });
+                if (matched) {
+                  data = matched;
+                }
+              }
+            }
+
+            lists[listName].unshift(data); // 插入最前面
+            if (['stack', 'projects', 'knowledge', 'timeline'].includes(listName)) {
+              sortContentList(listName);
+            }
+            Object.keys(itemData).forEach(key => itemData[key] = ''); // 清空表单
+
+            if (listName === 'projects') {
+              const projectId = parseProjectId(data?.id);
+              if (projectId) {
+                newProjectPage.project_id = String(projectId);
+                syncProjectPageDraft(newProjectPage);
+                const projectPagesResp = await safeFetchJson('/api/admin/project-pages', '详情页列表刷新失败');
+                if (projectPagesResp.ok && Array.isArray(projectPagesResp.data)) {
+                  lists['project-pages'] = projectPagesResp.data;
+                }
+                actionStatus.value = `添加成功，项目 ID #${projectId} 已回填到详情页管理并自动生成路由`;
+              } else {
+                actionStatus.value = '⚠️ 项目已添加，但未获取到项目 ID，请刷新后重试';
+              }
+            } else if (listName === 'project-pages') {
+              actionStatus.value = '详情页添加成功';
+            } else {
+              actionStatus.value = '添加成功';
+            }
+          } catch(e) {
+            actionStatus.value = `添加失败: ${e.message || '未知错误'}`;
+          }
+        };
+
+        const deleteItem = async (listName, id) => {
+          const confirmMessage = listName === 'project-pages'
+            ? '删除该详情页会同时删除关联的项目卡片，确定继续吗？'
+            : '确定删除吗？';
+          if(!confirm(confirmMessage)) return;
+          try {
+            const res = await fetchAPI(`/api/admin/${listName}/${id}`, { method: 'DELETE' });
+            if (!res.ok) {
+              throw new Error(await getErrorMessage(res, '删除失败'));
+            }
+            lists[listName] = lists[listName].filter(item => item.id !== id);
+            actionStatus.value = '🗑️ 删除成功';
+          } catch(e) {
+            actionStatus.value = `删除失败: ${e.message || '未知错误'}`;
+          }
+        };
+
+        // 批量上传媒体
+        const uploadMultipleMedia = async (event, pageItem, mediaType) => {
+          const files = event.target.files;
+          if (!files || files.length === 0) return;
+          
+          actionStatus.value = `正在批量上传 ${files.length} 个${mediaType === 'video' ? '视频' : '图片'}...`;
+          
+          let successCount = 0;
+          let failCount = 0;
+          
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+              const res = await fetchAPI('/api/admin/upload', {
+                method: 'POST',
+                body: formData
+              });
+              
+              if (!res.ok) throw new Error(await getErrorMessage(res, '上传失败'));
+              const data = await res.json();
+              
+              const addRes = await fetchAPI(`/api/admin/project-pages/${pageItem.id}/media`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  type: mediaType,
+                  url: data.url
+                })
+              });
+              
+              if (!addRes.ok) throw new Error(await getErrorMessage(addRes, '添加失败'));
+              const updatedPage = await addRes.json();
+              
+              if (mediaType === 'image') {
+                pageItem.media_images = updatedPage.media_images || [];
+              } else if (mediaType === 'video') {
+                pageItem.media_videos = updatedPage.media_videos || [];
+              }
+              
+              successCount++;
+              actionStatus.value = `正在上传 ${i + 1}/${files.length}...`;
+            } catch (e) {
+              failCount++;
+              console.error(`文件上传失败:`, e);
+            }
+          }
+          
+          if (failCount === 0) {
+            actionStatus.value = `成功上传 ${successCount} 个${mediaType === 'video' ? '视频' : '图片'}`;
+          } else {
+            actionStatus.value = `⚠️ 成功 ${successCount} 个，失败 ${failCount} 个`;
+          }
+          
+          setTimeout(() => actionStatus.value='', 3000);
+          event.target.value = '';
+        };
+
+        // 拖拽排序
+        const dragState = reactive({
+          draggedIndex: null,
+          draggedType: null,
+          targetIndex: null
+        });
+
+        const handleDragStart = (event, index, mediaType) => {
+          dragState.draggedIndex = index;
+          dragState.draggedType = mediaType;
+          event.dataTransfer.effectAllowed = 'move';
+          event.target.style.opacity = '0.5';
+        };
+
+        const handleDragEnd = (event) => {
+          event.target.style.opacity = '1';
+          dragState.draggedIndex = null;
+          dragState.draggedType = null;
+          dragState.targetIndex = null;
+        };
+        
+        const handleDragEnter = (event, index) => {
+          event.preventDefault();
+          dragState.targetIndex = index;
+          event.currentTarget.style.borderColor = '#0071e3';
+        };
+
+        const handleDragLeave = (event) => {
+          event.currentTarget.style.borderColor = '';
+        };
+
+        const handleDrop = async (event, pageItem, mediaType) => {
+          event.preventDefault();
+          
+          if (dragState.draggedType !== mediaType) return;
+          if (dragState.draggedIndex === null || dragState.targetIndex === null) return;
+          if (dragState.draggedIndex === dragState.targetIndex) return;
+          
+          const mediaArray = mediaType === 'image' ? [...(pageItem.media_images || [])] : [...(pageItem.media_videos || [])];
+          
+          const [removed] = mediaArray.splice(dragState.draggedIndex, 1);
+          mediaArray.splice(dragState.targetIndex, 0, removed);
+          
+          if (mediaType === 'image') {
+            pageItem.media_images = mediaArray;
+          } else {
+            pageItem.media_videos = mediaArray;
+          }
+          
+          actionStatus.value = '正在保存排序...';
+          try {
+            const res = await fetchAPI(`/api/admin/project-pages/batch`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify([{
+                id: pageItem.id,
+                project_id: pageItem.project_id,
+                media_images: pageItem.media_images,
+                media_videos: pageItem.media_videos
+              }])
+            });
+            
+            if (!res.ok) throw new Error(await getErrorMessage(res, '保存失败'));
+            actionStatus.value = '排序已保存';
+            setTimeout(() => actionStatus.value='', 2000);
+          } catch (e) {
+            actionStatus.value = `保存失败: ${e.message || '未知错误'}`;
+          }
+          
+          dragState.draggedIndex = null;
+          dragState.draggedType = null;
+          dragState.targetIndex = null;
+        };
+
+        onMounted(() => {
+          loadData();
+        });
+
+        return {
+          token, loginForm, loginStatus, loginSuccess, loginDebug, actionStatus,
+          debugMode, debugMessages,
+          tabs, activeTab, currentTabName, primaryActionLabel,
+          stackTagOptions, projectOptions,
+          heroForm, resumeForm, blocksForm, passwordForm, newProject, newProjectPage, newResumeProject, newResumePractice, newItem, lists,
+          login, logout, uploadImage, uploadMediaForPage, uploadMultipleMedia, addMediaToPage, removeMediaFromPage, handleDragStart, handleDragEnd, handleDragEnter, handleDragLeave, handleDrop, saveCurrentTab, createItem, deleteItem, syncProjectPageDraft, projectPreviewHref, sortTimelineItems, sortContentList
+        };
+      }
+    }).mount('#admin-app');
+  </script>
+</body>
+</html>
